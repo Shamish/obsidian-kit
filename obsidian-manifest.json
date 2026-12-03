@@ -1,0 +1,9 @@
+{
+  "id": "obsidian-kit-companion",
+  "name": "Obsidian Kit Companion",
+  "version": "0.3.0",
+  "minAppVersion": "1.14.4",
+  "description": "Companion bridge for Obsidian Kit: native DOM/CSS preview rendering, tab opening, and link-aware note moves.",
+  "author": "Mikhail Shahovalov",
+  "isDesktopOnly": true
+}

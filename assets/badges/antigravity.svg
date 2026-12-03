@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="22" viewBox="0 0 152 22" role="img" aria-label="Antigravity MCP App">
+  <clipPath id="r"><rect width="152" height="22" rx="5" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)" font-family="'Segoe UI','Inter',Arial,sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">
+    <rect width="84" height="22" fill="#1e2233"/>
+    <rect x="84" width="68" height="22" fill="#6d4aff"/>
+    <text x="42" y="15" fill="#e2e8f0">Antigravity</text>
+    <text x="118" y="15" fill="#ffffff">MCP App</text>
+  </g>
+</svg>

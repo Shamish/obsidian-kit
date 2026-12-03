@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Obsidian Kit</title>
+  <rect width="64" height="64" rx="14" fill="#100924"/>
+  <path d="M33 5 47 21 44 31 32 43 20 32 17 21Z" fill="#AA46FF"/>
+  <path d="M33 5 29 20 17 21Z" fill="#F5DDFF"/>
+  <path d="M17 21 29 20 26 33 20 32Z" fill="#D999FF"/>
+  <path d="M33 5 47 21 29 20Z" fill="#D160FF"/>
+  <path d="M47 21 44 31 32 43 26 33Z" fill="#7427CF"/>
+  <path d="M6 32Q20 34 30.5 46.5V57Q21 50 9 49Z" fill="#E8C8FF"/>
+  <path d="M58 32Q44 34 33.5 46.5V57Q43 50 55 49Z" fill="#C765FF"/>
+</svg>

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "obsidian-kit",
+  "displayName": "Obsidian Kit",
+  "version": "0.3.0",
+  "description": "Local-First Obsidian MCP server, incremental SQLite/FTS5/graph index, companion bridge, interactive viewer/editor, and Obsidian skills.",
+  "author": {
+    "name": "Mikhail Shahovalov"
+  },
+  "license": "MIT",
+  "keywords": [
+    "obsidian",
+    "mcp",
+    "markdown",
+    "bases",
+    "canvas",
+    "pkm",
+    "notes"
+  ],
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Найди заметки в выбранном хранилище и проверь граф связей",
+    "Открой заметку в интерактивном просмотрщике Obsidian Kit",
+    "Проверь битые вики-ссылки и заметки-сироты в хранилище"
+  ],
+  "homepage": "https://github.com/Shamish/obsidian-kit",
+  "repository": "https://github.com/Shamish/obsidian-kit"
+}

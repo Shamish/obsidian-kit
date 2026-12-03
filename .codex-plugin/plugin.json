@@ -1,0 +1,11 @@
+{
+  "name": "obsidian-kit",
+  "version": "0.3.0",
+  "description": "Local Obsidian vault tools and embedded note reader",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "Obsidian Kit",
+    "shortDescription": "Заметки, поиск и встроенный просмотрщик Obsidian"
+  }
+}

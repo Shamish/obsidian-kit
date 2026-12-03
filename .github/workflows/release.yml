@@ -1,0 +1,52 @@
+name: GitHub release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check release tag
+        run: |
+          node scripts/bump.mjs --check
+          test "$GITHUB_REF" = "refs/tags/v$(node -p 'require("./package.json").version')"
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run pack:codex -- --neutral
+      - name: Assemble release files
+        run: |
+          mkdir release
+          cp .local/packages/obsidian-kit-*.tgz release/
+          zip -j "release/obsidian-kit-companion-$GITHUB_REF_NAME.zip" dist/obsidian/{main.js,manifest.json}
+          cd release
+          sha256sum *.tgz *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: release/
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release
+      - name: Create draft on the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Obsidian Kit $GITHUB_REF_NAME" --generate-notes

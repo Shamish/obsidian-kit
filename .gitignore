@@ -1,0 +1,10 @@
+node_modules/
+/dist/*
+!/dist/*.mjs
+!/dist/runtime.json
+!/dist/viewer.html
+!/dist/editor.js.gz
+.local/
+*.db
+*.db-wal
+*.db-shm

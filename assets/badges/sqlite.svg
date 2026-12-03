@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="22" viewBox="0 0 136 22" role="img" aria-label="Index SQLite FTS5">
+  <clipPath id="r"><rect width="136" height="22" rx="5" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)" font-family="'Segoe UI','Inter',Arial,sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">
+    <rect width="48" height="22" fill="#1e2233"/>
+    <rect x="48" width="88" height="22" fill="#0f766e"/>
+    <text x="24" y="15" fill="#e2e8f0">Index</text>
+    <text x="92" y="15" fill="#ffffff">SQLite FTS5</text>
+  </g>
+</svg>

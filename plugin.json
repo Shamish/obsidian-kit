@@ -1,0 +1,68 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "obsidian-kit",
+  "displayName": "Obsidian Kit",
+  "version": "0.3.0",
+  "description": "Local-First Obsidian MCP server, incremental SQLite/FTS5/graph index, companion bridge, and interactive dual-host viewer/editor for Antigravity, ChatGPT/Codex, and Pi CLI.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Mikhail Shahovalov"
+  },
+  "license": "MIT",
+  "keywords": [
+    "obsidian",
+    "mcp",
+    "markdown",
+    "bases",
+    "canvas",
+    "pkm",
+    "notes"
+  ],
+  "suggestedPrompts": [
+    "Найди заметки в выбранном хранилище и проверь граф связей",
+    "Открой заметку в интерактивном просмотрщике Obsidian Kit",
+    "Проверь битые вики-ссылки и заметки-сироты в хранилище"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Obsidian Kit",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/logo.svg",
+        "logoDark": "./assets/logo.svg",
+        "composerIconDark": "./assets/logo.svg",
+        "brandColor": "#7C5CFF",
+        "brandColorDark": "#A882FF",
+        "category": "Productivity",
+        "developerName": "Mikhail Shahovalov",
+        "shortDescription": "Local-First Obsidian MCP + FTS5/Graph Index + Interactive Viewer",
+        "longDescription": "Unified Local-First Obsidian MCP server with incremental SQLite FTS5 & wikilink graph index, live Obsidian companion bridge, offline Markdown fallback, interactive viewer/editor (CodeMirror 6), native Pi extension, and bundled Obsidian/Bases/Canvas/Defuddle/Knap skills.",
+        "defaultPrompt": [
+          "Найди заметки в выбранном хранилище и проверь граф связей",
+          "Открой заметку в интерактивном просмотрщике Obsidian Kit",
+          "Проверь битые вики-ссылки и заметки-сироты в хранилище"
+        ],
+        "websiteURL": "https://github.com/Shamish/obsidian-kit",
+        "supportURL": "https://github.com/Shamish/obsidian-kit/issues"
+      },
+      "review": {
+        "commerce": false,
+        "prompts": [
+          "Search the selected vault for active project notes with vault_search and summarize open tasks with source links.",
+          "Create a note with frontmatter and wikilinks using note_write, then verify backlinks with vault_graph.",
+          "Open an existing note in the interactive viewer with note_preview.",
+          "Inspect broken wikilinks and orphan notes using vault_graph unresolved and orphans actions.",
+          "Build a reading list Obsidian Base view or JSON Canvas diagram in the selected vault.",
+          "Extract an article with Defuddle or format structured JSON into Markdown with Knap and save it to the vault."
+        ]
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "Initial Local-First Obsidian MCP server, SQLite FTS5/graph index, thin companion bridge, dual-host viewer/editor, native Pi package, and Obsidian/Canvas/Defuddle/Knap skills."
+      }
+    }
+  },
+  "homepage": "https://github.com/Shamish/obsidian-kit",
+  "repository": "https://github.com/Shamish/obsidian-kit"
+}
