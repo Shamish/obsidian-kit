@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import path from "node:path";
 import { appendFile, mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { MAX_MARKDOWN_BYTES, PreviewError } from "./protocol";
@@ -21,16 +22,16 @@ export function ensureExt(rel: string): string {
 
 export function normalizeRelPath(raw: string, label = "path"): string {
   if ((raw || "").includes("\0")) {
-    throw new Error(`${label}: недопустимый символ NUL в пути`);
+    throw new Error(tr("{0}: NUL characters are not allowed in paths", label));
   }
   const cleaned = (raw || "").replaceAll("\\", "/").trim().replace(/^\/+|\/+$/g, "");
-  if (!cleaned) throw new Error(`${label}: пустой путь`);
+  if (!cleaned) throw new Error(tr("{0}: empty path", label));
   if (/^[a-z]:/i.test(cleaned)) {
-    throw new Error(`${label}: абсолютные пути с буквой диска запрещены`);
+    throw new Error(tr("{0}: absolute drive paths are not allowed", label));
   }
   const parts = cleaned.split("/");
   if (parts.some((p) => p === "..")) {
-    throw new Error(`${label}: '..' в пути запрещены — путь считается от корня хранилища`);
+    throw new Error(tr("{0}: use a vault-relative path without '..'", label));
   }
   return ensureExt(parts.filter((p) => p !== "." && p !== "").join("/"));
 }
@@ -61,7 +62,7 @@ export function vaultFile(vaultRoot: string, relPath: string): string {
   const root = path.resolve(vaultRoot);
   const target = path.resolve(root, cleaned);
   if (!within(root, target)) {
-    throw new Error(`путь ${JSON.stringify(relPath)} выходит за пределы хранилища`);
+    throw new Error(tr("Path {0} is outside the vault", JSON.stringify(relPath)));
   }
   return target;
 }
@@ -75,27 +76,27 @@ export async function markdownPath(input: unknown): Promise<string> {
     input = input.slice(1);
   }
   if (typeof input !== "string" || input.includes("\0") || !path.isAbsolute(input)) {
-    throw new PreviewError("INVALID_PATH", "Требуется полный локальный путь к файлу.");
+    throw new PreviewError("INVALID_PATH", tr("Specify an absolute local file path."));
   }
   if (input.startsWith("\\\\") || input.startsWith("//")) {
-    throw new PreviewError("REMOTE_PATH", "Сетевые UNC-пути не поддерживаются.");
+    throw new PreviewError("REMOTE_PATH", tr("UNC network paths are not supported."));
   }
   if (process.platform === "win32" && !/^[a-z]:[\\/]/i.test(input)) {
-    throw new PreviewError("INVALID_PATH", "Требуется путь с буквой диска.");
+    throw new PreviewError("INVALID_PATH", tr("Specify a path with a drive letter."));
   }
   let resolved: string;
   try {
     resolved = await realpath(input);
   } catch {
-    throw new PreviewError("NOT_FOUND", "Файл не найден или перемещён.");
+    throw new PreviewError("NOT_FOUND", tr("The file was moved or could not be found."));
   }
   if (path.extname(resolved).toLowerCase() !== ".md") {
-    throw new PreviewError("FILE_TYPE", "Поддерживаются только Markdown-файлы (.md).");
+    throw new PreviewError("FILE_TYPE", tr("Only Markdown files (.md) are supported."));
   }
   const info = await stat(resolved);
-  if (!info.isFile()) throw new PreviewError("FILE_TYPE", "Указан каталог, а не файл.");
+  if (!info.isFile()) throw new PreviewError("FILE_TYPE", tr("The path points to a directory."));
   if (info.size > MAX_MARKDOWN_BYTES) {
-    throw new PreviewError("TOO_LARGE", "Файл превышает 2 МБ; откройте его в Obsidian.");
+    throw new PreviewError("TOO_LARGE", tr("This file exceeds 2 MB. Open it in Obsidian."));
   }
   return resolved;
 }
@@ -142,7 +143,7 @@ export async function writeTextPreservingNewline(
       return;
     } catch (err) {
       if ((err as NodeJS.ErrnoException)?.code === "EEXIST") {
-        throw new Error(`файл уже существует: ${absPath}`);
+        throw new Error(tr("File already exists: {0}", absPath));
       }
       throw err;
     }
@@ -170,5 +171,5 @@ export async function writeTextPreservingNewline(
     return;
   }
 
-  throw new Error(`неизвестный режим записи: ${mode}`);
+  throw new Error(tr("Unknown write mode: {0}", mode));
 }

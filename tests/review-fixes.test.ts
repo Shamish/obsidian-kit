@@ -54,8 +54,8 @@ describe("review fixes regression suite", () => {
 
   it("validates calendar dates in formatDateYmd and respects periodic-notes priority", () => {
     assert.equal(formatDateYmd("2026-02-28"), "2026-02-28");
-    assert.throws(() => formatDateYmd("2026-02-31"), /Несуществующая дата/);
-    assert.throws(() => formatDateYmd("2026-13-01"), /Несуществующая дата/);
+    assert.throws(() => formatDateYmd("2026-02-31"), /Несуществующая дата|Invalid date/);
+    assert.throws(() => formatDateYmd("2026-13-01"), /Несуществующая дата|Invalid date/);
 
     const vault = resolveVault();
     writeFileSync(
@@ -170,7 +170,7 @@ describe("review fixes regression suite", () => {
     assert.equal(html.includes("--color-background-primary"), true);
     assert.equal(html.includes("color-scheme: dark"), true);
     assert.equal(html.includes(".empty-card"), true);
-    assert.equal(html.includes("Хранилище…"), true);
+    assert.equal(html.includes("Vault…"), true);
     assert.equal(/\.shell\s*\{[^}]*height:\s*100vh/.test(html), false);
   });
 });

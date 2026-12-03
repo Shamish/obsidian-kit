@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 /** Whether an exported snapshot needs Obsidian to recalculate its geometry. */
 export function requiresNativeLayout(root: ParentNode): boolean {
   // Obsidian 1.15's Pele chooses a diagram layout for the available width.
@@ -79,10 +80,10 @@ export function prepareBasesExport(
     const expected =
       numbers?.length === 1 ? Number(numbers[0].replace(/\D/g, "")) : undefined;
     if (expected === undefined)
-      warnings.push("Не удалось сверить число карточек Bases; проверьте полный результат в Obsidian.");
+      warnings.push(tr("Could not verify the Bases card count. Check the full view in Obsidian."));
     else if (expected !== cards.length)
       warnings.push(
-        `Карточки Bases экспортированы частично: ${cards.length} из ${expected}. Полный вид доступен в Obsidian.`,
+        tr("Exported {0} of {1} Bases cards. Open Obsidian for the full view.", cards.length, expected),
       );
     for (const card of cards) {
       const title = card.querySelector<HTMLElement>(
@@ -117,7 +118,7 @@ export function prepareBasesExport(
     element.append(link);
     if (target) files.set(link, target);
     else
-      link.dataset.previewUnavailable = `Не удалось однозначно определить файл «${label}»; откройте представление в Obsidian.`;
+      link.dataset.previewUnavailable = tr("Could not uniquely identify “{0}”. Open the view in Obsidian.", label);
   }
   return { files, warnings };
 }

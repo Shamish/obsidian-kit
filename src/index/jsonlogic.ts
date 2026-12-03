@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 function getVar(data: unknown, pathSpec: unknown, fallback: unknown = undefined): unknown {
   if (pathSpec === "" || pathSpec === null || pathSpec === undefined) return data;
   const parts = String(pathSpec).split(".");
@@ -151,7 +152,7 @@ export function evalJsonLogic(rule: unknown, data: unknown): unknown {
         return new RegExp(pattern, flags).test(target);
       } catch (err) {
         throw new Error(
-          `некорректное регулярное выражение: ${err instanceof Error ? err.message : String(err)}`,
+          tr("Invalid regular expression: {0}", err instanceof Error ? err.message : String(err)),
         );
       }
     }
@@ -167,6 +168,6 @@ export function evalJsonLogic(rule: unknown, data: unknown): unknown {
     case "cat":
       return args.map((a) => String(evalJsonLogic(a, data) ?? "")).join("");
     default:
-      throw new Error(`неподдерживаемый оператор JsonLogic: ${op}`);
+      throw new Error(tr("Unsupported JsonLogic operator: {0}", op));
   }
 }

@@ -6,6 +6,6 @@
   "mcpServers": "./mcp.json",
   "interface": {
     "displayName": "Obsidian Kit",
-    "shortDescription": "Заметки, поиск и встроенный просмотрщик Obsidian"
+    "shortDescription": "Search, edit and preview Obsidian notes"
   }
 }

@@ -10,6 +10,7 @@ export function stateDir(): string {
 interface Settings {
   vaults: Record<string, string>;
   defaultVault?: string;
+  locale?: "auto" | "en" | "ru";
   obsidianDir?: string;
   companionVaults?: string[];
   workflows: {
@@ -28,7 +29,8 @@ export function readSettings(): Settings {
   const object = (value: unknown) => value !== null && typeof value === "object" && !Array.isArray(value);
   const raw = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   if (!object(raw)) fail("settings");
-  const { vaults = {}, defaultVault, obsidianDir, companionVaults, workflows = {} } = raw;
+  const { locale, vaults = {}, defaultVault, obsidianDir, companionVaults, workflows = {} } = raw;
+  if (locale !== undefined && !["auto", "en", "ru"].includes(locale)) fail("locale");
   if (!object(vaults) || !object(workflows)) fail("vaults/workflows");
   if (companionVaults !== undefined && (!Array.isArray(companionVaults) || !companionVaults.length ||
       companionVaults.some(alias => typeof alias !== "string" || !Object.hasOwn(vaults, alias)) ||
@@ -51,5 +53,5 @@ export function readSettings(): Settings {
   if (clippingLayout !== undefined && !["native", "summary"].includes(clippingLayout)) fail("clippingLayout");
   if (clippingOutput !== undefined && !["copy", "replace"].includes(clippingOutput)) fail("clippingOutput");
   if (autoProfile !== undefined && typeof autoProfile !== "boolean") fail("autoProfile");
-  return { vaults, defaultVault, obsidianDir, companionVaults, workflows: { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } };
+  return { locale, vaults, defaultVault, obsidianDir, companionVaults, workflows: { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } };
 }

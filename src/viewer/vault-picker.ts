@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 export function renderVaultOptions(
   vaultSelect: HTMLSelectElement,
   vaults: { alias: string; name: string }[],
@@ -10,7 +11,7 @@ export function renderVaultOptions(
     const placeholder = document.createElement("option");
     placeholder.value = "";
     placeholder.disabled = true;
-    placeholder.textContent = vaults.length ? "Выберите хранилище" : "Нет хранилищ";
+    placeholder.textContent = vaults.length ? tr("Select a vault") : tr("No vaults");
     vaultSelect.append(placeholder);
   }
   for (const v of vaults) {

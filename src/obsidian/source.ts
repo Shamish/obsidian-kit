@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 export function withoutDataviewJs(
   source: string,
   warnings: string[],
@@ -10,14 +11,14 @@ export function withoutDataviewJs(
     .replace(
       new RegExp("(`{3,}|~{3,})[ \\t]*" + escape(keyword) + "\\b", "gi"),
       (_all, fence) => {
-        warnings.push("DataviewJS не выполняется в предпросмотре; откройте блок в Obsidian.");
+        warnings.push(tr("DataviewJS is disabled in previews. Open this block in Obsidian."));
         return `${fence}text`;
       },
     )
     .replace(
       new RegExp("`" + escape(prefix) + "([^`\\n]*)`", "g"),
       (_all, expression) => {
-        warnings.push("Встроенный DataviewJS не выполняется в предпросмотре.");
+        warnings.push(tr("Inline DataviewJS is disabled in previews."));
         return "`JS: " + expression + "`";
       },
     );

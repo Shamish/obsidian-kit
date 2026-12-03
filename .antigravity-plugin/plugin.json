@@ -19,9 +19,9 @@
   ],
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Найди заметки в выбранном хранилище и проверь граф связей",
-    "Открой заметку в интерактивном просмотрщике Obsidian Kit",
-    "Проверь битые вики-ссылки и заметки-сироты в хранилище"
+    "Find notes in the selected vault and inspect their links",
+    "Open a note in the Obsidian Kit viewer",
+    "Find broken wikilinks and orphan notes"
   ],
   "homepage": "https://github.com/Shamish/obsidian-kit",
   "repository": "https://github.com/Shamish/obsidian-kit"

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readSettings } from "./config";
@@ -68,7 +69,7 @@ async function execCliOnce(cli: string, vaultName: string, args: string[], timeo
   const argv = [`vault=${vaultName}`, ...args];
   const payload = argv.join(" ");
   if (Buffer.byteLength(payload, "utf8") > CLI_ARG_LIMIT) {
-    throw new Error(`CLI-команда превышает безопасный лимит ${CLI_ARG_LIMIT} байт`);
+    throw new Error(tr("CLI command exceeds the safe limit of {0} bytes", CLI_ARG_LIMIT));
   }
   try {
     const { stdout, stderr } = await execFileAsync(cli, argv, {
@@ -93,7 +94,7 @@ export async function runObsidianCli(
   timeoutMs = 15_000,
 ): Promise<CliResult> {
   const cli = locateObsidianCli();
-  if (!cli) throw new Error("Obsidian.com не найден");
+  if (!cli) throw new Error(tr("Obsidian.com not found"));
   let res = await execCliOnce(cli, vaultName, args, timeoutMs);
   if ((res.stdout + res.stderr).toLowerCase().includes("not found")) {
     await new Promise((r) => setTimeout(r, 1500));

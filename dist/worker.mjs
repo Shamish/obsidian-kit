@@ -7377,10 +7377,6 @@ import { mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs"
 import path4 from "node:path";
 import { fileURLToPath } from "node:url";
 
-// src/core/vaults.ts
-import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2 } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
-
 // src/core/config.ts
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
@@ -7388,8 +7384,51 @@ import path from "node:path";
 function stateDir() {
   return process.env.OBSIDIAN_KIT_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), "ObsidianKit");
 }
+function readSettings() {
+  const file = path.join(stateDir(), "config.json");
+  if (!existsSync(file)) return { vaults: {}, workflows: {} };
+  const fail = (field) => {
+    throw new Error("Invalid " + field + " in " + file);
+  };
+  const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const raw = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  if (!object(raw)) fail("settings");
+  const { locale: locale2, vaults = {}, defaultVault, obsidianDir, companionVaults, workflows = {} } = raw;
+  if (locale2 !== void 0 && !["auto", "en", "ru"].includes(locale2)) fail("locale");
+  if (!object(vaults) || !object(workflows)) fail("vaults/workflows");
+  if (companionVaults !== void 0 && (!Array.isArray(companionVaults) || !companionVaults.length || companionVaults.some((alias) => typeof alias !== "string" || !Object.hasOwn(vaults, alias)) || new Set(companionVaults).size !== companionVaults.length)) fail("companionVaults");
+  const paths = /* @__PURE__ */ new Set();
+  for (const [alias, root] of Object.entries(vaults)) {
+    if (!/^[\p{L}\p{M}\p{N}_-]+$/u.test(alias) || alias !== alias.toLowerCase() || alias === "obsidian" || typeof root !== "string" || !path.isAbsolute(root)) {
+      throw new Error("Invalid vault alias or absolute path in " + file);
+    }
+    const key = process.platform === "win32" ? path.resolve(root).toLowerCase() : path.resolve(root);
+    if (paths.has(key)) fail("duplicate vault path");
+    paths.add(key);
+  }
+  if (defaultVault !== void 0 && (typeof defaultVault !== "string" || !Object.hasOwn(vaults, defaultVault))) fail("defaultVault");
+  if (obsidianDir !== void 0 && (typeof obsidianDir !== "string" || !path.isAbsolute(obsidianDir))) fail("obsidianDir");
+  const { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } = workflows;
+  if (styling !== void 0 && !["preserve", "rich"].includes(styling)) fail("styling");
+  if (clippingLanguage !== void 0 && (typeof clippingLanguage !== "string" || !clippingLanguage.trim())) fail("clippingLanguage");
+  if (clippingLayout !== void 0 && !["native", "summary"].includes(clippingLayout)) fail("clippingLayout");
+  if (clippingOutput !== void 0 && !["copy", "replace"].includes(clippingOutput)) fail("clippingOutput");
+  if (autoProfile !== void 0 && typeof autoProfile !== "boolean") fail("autoProfile");
+  return { locale: locale2, vaults, defaultVault, obsidianDir, companionVaults, workflows: { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } };
+}
+
+// src/i18n/messages.ts
+function resolveLocale(preference, system = Intl.DateTimeFormat().resolvedOptions().locale) {
+  const tag = preference && preference !== "auto" ? preference : system;
+  return /^ru(?:[-_.]|$)/i.test(tag) ? "ru" : "en";
+}
+
+// src/core/i18n.ts
+var locale = resolveLocale(process.env.OBSIDIAN_KIT_LOCALE || readSettings().locale);
 
 // src/core/vaults.ts
+import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2 } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import os2 from "node:os";
 import path3 from "node:path";
 
@@ -7420,7 +7459,7 @@ function runtime() {
   }
   const runDir = path4.join(stateDir(), "run");
   mkdirSync2(runDir, { recursive: true, mode: 448 });
-  const hash = createHash("sha256").update(`${build}:${runDir}`).digest("hex").slice(0, 16);
+  const hash = createHash("sha256").update(`${build}:${runDir}:${locale}`).digest("hex").slice(0, 16);
   const pipe = process.platform === "win32" ? `\\\\.\\pipe\\obsidian-kit-${hash}` : path4.join(runDir, `worker-${hash}.sock`);
   return {
     build,

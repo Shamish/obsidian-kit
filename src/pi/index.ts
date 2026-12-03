@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import { existsSync } from "node:fs";
 import { StringEnum } from "@earendil-works/pi-ai";
 import {
@@ -85,7 +86,7 @@ function formatToolResult(
   if (json.length > MAX_OUTPUT_CHARS) {
     json =
       json.slice(0, MAX_OUTPUT_CHARS) +
-      "\n…[обрезано до 18000 символов; используйте format='outline'/'section' или меньший limit]";
+      tr("\n…[truncated to 18000 characters. Use format='outline'/'section' or a smaller limit]");
   }
   return {
     content: [{ type: "text", text: json }],
@@ -128,16 +129,16 @@ function makeResultRenderer() {
   ) => {
     const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
     if (options.isPartial) {
-      text.setText(theme.fg("warning", "Выполняется…"));
+      text.setText(theme.fg("warning", tr("Running…")));
       return text;
     }
     if (result.isError || result.details?.error) {
-      text.setText(theme.fg("error", `✖ ${result.details?.error || result.content[0]?.text || "Ошибка"}`));
+      text.setText(theme.fg("error", "✖ " + (result.details?.error || result.content[0]?.text || tr("Error"))));
       return text;
     }
-    let out = theme.fg("success", `✓ ${result.details?.summary || "Готово"}`);
+    let out = theme.fg("success", "✓ " + (result.details?.summary || tr("Ready")));
     if (!options.expanded) {
-      const hint = context.keyHint("app.tools.expand", "подробнее");
+      const hint = context.keyHint("app.tools.expand", tr("details"));
       if (hint) out += theme.fg("dim", ` (${hint})`);
     } else if (result.content[0]?.text) {
       const preview = result.content[0].text.split("\n").slice(0, 30).join("\n");
@@ -221,7 +222,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 1. note_read
   pi.registerTool({
     name: "note_read",
-    label: "Read Obsidian Note",
+    label: tr("Read Obsidian Note"),
     description:
       "Read a vault note as markdown, outline, frontmatter JSON, or a specific heading/block/frontmatter section.",
     promptSnippet: "Read notes, outlines, frontmatter, or sections from registered Obsidian vaults",
@@ -267,7 +268,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
 
   pi.registerTool({
     name: "note_show_section",
-    label: "Show Obsidian Section in Chat",
+    label: tr("Show Obsidian Section in Chat"),
     description: "Display an Obsidian heading section and its subsections as a formatted entry in the current Pi chat. The tool result contains only the source and a confirmation. Use note_read with format 'outline' to find heading paths.",
     promptSnippet: "Show an Obsidian section directly in the current Pi chat",
     promptGuidelines: ["Use when the user asks to see the section. Acknowledge briefly after showing it."],
@@ -284,7 +285,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
     async execute(_id, params: Record<string, unknown>, signal, _update, ctx: ExtensionContext) {
       try {
         if (!ctx.hasUI || ctx.mode !== "tui") {
-          throw new Error("note_show_section требует интерактивного TUI Pi. Для чтения раздела используйте note_read.");
+          throw new Error(tr("note_show_section requires the interactive Pi TUI. Use note_read to read a section."));
         }
         signal?.throwIfAborted();
         const ops = await loadOps();
@@ -298,9 +299,9 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
         });
         signal?.throwIfAborted();
         const { vault, path, uri, target, value } = result;
-        if (typeof value !== "string" || !target) throw new Error("Не удалось прочитать раздел как Markdown.");
+        if (typeof value !== "string" || !target) throw new Error(tr("Could not read the section as Markdown."));
         pi.appendEntry<NoteSectionEntry>(SECTION_ENTRY, { vault, path, target, markdown: value });
-        return formatToolResult({ displayed: true, vault, path, uri, target }, `Раздел показан в чате — ${target}`);
+        return formatToolResult({ displayed: true, vault, path, uri, target }, tr("Section shown in chat — {0}", target));
       } catch (err) {
         return formatToolError(err);
       }
@@ -310,7 +311,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 2. note_write
   pi.registerTool({
     name: "note_write",
-    label: "Write Obsidian Note",
+    label: tr("Write Obsidian Note"),
     description:
       "Create, overwrite, or append a note in a vault while preserving line endings and updating the local index.",
     promptSnippet: "Create, overwrite, or append Markdown notes in Obsidian vaults",
@@ -340,7 +341,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
           },
           piMutate,
         );
-        return formatToolResult(res, `${res.vault}:${res.path} (${res.mode}, ${res.bytes} Б)`);
+        return formatToolResult(res, tr("{0}:{1} ({2}, {3} B)", res.vault, res.path, res.mode, res.bytes));
       } catch (err) {
         return formatToolError(err);
       }
@@ -350,7 +351,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 3. note_patch
   pi.registerTool({
     name: "note_patch",
-    label: "Patch Obsidian Note",
+    label: tr("Patch Obsidian Note"),
     description:
       "Patch heading/block/frontmatter/text with content, or use target_type=heading to insert_section (title, position), move_section (destination, position), or swap_sections (other sibling). Section operations include descendants.",
     promptSnippet: "Patch heading/block/frontmatter/text in an existing Obsidian note",
@@ -406,7 +407,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 4. note_props
   pi.registerTool({
     name: "note_props",
-    label: "Obsidian Note Properties",
+    label: tr("Obsidian Note Properties"),
     description: "Inspect, set, or remove YAML frontmatter properties safely via YAML AST.",
     promptSnippet: "Get, set, or remove YAML frontmatter fields in Obsidian notes",
     exposure: "deferred",
@@ -445,7 +446,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 5. note_move
   pi.registerTool({
     name: "note_move",
-    label: "Move Obsidian Note",
+    label: tr("Move Obsidian Note"),
     description:
       "Move or rename a note. Uses running Obsidian app.fileManager.renameFile when open; otherwise moves safely on disk.",
     promptSnippet: "Rename or move a note inside an Obsidian vault",
@@ -476,11 +477,11 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
           const dstAbs = pathsMod.vaultFile(v.path, dstRel);
           if (!pathsMod.samePath(srcAbs, dstAbs) && existsSync(dstAbs)) {
             const ok = await ctx.ui.confirm(
-              "Перезаписать заметку?",
-              `Хранилище: ${v.alias}\nФайл назначения уже существует: ${dstRel}`,
+              tr("Overwrite note?"),
+              tr("Vault: {0}\nDestination file already exists: {1}", v.alias, dstRel),
             );
             if (!ok) {
-              return formatToolError(new Error("Перемещение отменено пользователем."));
+              return formatToolError(new Error(tr("Move canceled by user.")));
             }
             allowOverwrite = true;
           }
@@ -505,7 +506,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 6. note_delete (with ctx.ui.confirm backlink check in interactive UI)
   pi.registerTool({
     name: "note_delete",
-    label: "Delete Obsidian Note",
+    label: tr("Delete Obsidian Note"),
     description: "Delete a note from disk and remove it from the local index.",
     promptSnippet: "Delete an Obsidian note with confirmation",
     exposure: "deferred",
@@ -530,7 +531,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
         const rel = pathsMod.normalizeRelPath(ops.stripAtPrefix(String(params.path ?? "")));
         const abs = pathsMod.vaultFile(v.path, rel);
         if (!existsSync(abs)) {
-          throw new Error(`Файл не найден: ${rel}`);
+          throw new Error(tr("File not found: {0}", rel));
         }
 
         let confirmed = Boolean(params.confirm);
@@ -542,11 +543,11 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
           })) as { total?: number };
           const incoming = graph.total ?? 0;
           const ok = await ctx.ui.confirm(
-            "Удалить заметку?",
-            `Хранилище: ${v.alias}\nФайл: ${rel}\nВходящих ссылок (backlinks): ${incoming}`,
+            tr("Delete note?"),
+            tr("Vault: {0}\nFile: {1}\nBacklinks: {2}", v.alias, rel, incoming),
           );
           if (!ok) {
-            return formatToolError(new Error("Удаление отменено пользователем."));
+            return formatToolError(new Error(tr("Deletion canceled by user.")));
           }
           confirmed = true;
         }
@@ -555,7 +556,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
           { vault: v.alias, path: rel, confirm: confirmed, cwd: ctx.cwd },
           piMutate,
         );
-        return formatToolResult(res, `Удалено: ${res.vault}:${res.deleted}`);
+        return formatToolResult(res, tr("Deleted: {0}:{1}", res.vault, res.deleted));
       } catch (err) {
         return formatToolError(err);
       }
@@ -565,7 +566,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 7. vault_search
   pi.registerTool({
     name: "vault_search",
-    label: "Search Obsidian Vault",
+    label: tr("Search Obsidian Vault"),
     description:
       "Search notes via incremental SQLite FTS5 BM25, tags, YAML type, path prefix, mtime, or JsonLogic filters.",
     promptSnippet: "Search Obsidian notes by FTS5 text, tags, YAML metadata, or JsonLogic",
@@ -609,7 +610,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
         });
         return formatToolResult(
           res,
-          `${res.vault}: найдено ${res.total_found} (показано ${res.results.length})`,
+          tr("{0}: {1} results ({2} shown)", res.vault, res.total_found, res.results.length),
         );
       } catch (err) {
         return formatToolError(err);
@@ -620,7 +621,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 8. vault_graph
   pi.registerTool({
     name: "vault_graph",
-    label: "Obsidian Link Graph",
+    label: tr("Obsidian Link Graph"),
     description:
       "Query local wikilink graph: backlinks, outgoing links, unresolved links, orphan notes, deadend notes, or tag counts.",
     promptSnippet: "Inspect Obsidian backlinks, outgoing links, broken links, orphans, deadends, and tags",
@@ -673,7 +674,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 9. vault_ls
   pi.registerTool({
     name: "vault_ls",
-    label: "List Obsidian Folder",
+    label: tr("List Obsidian Folder"),
     description: "List subdirectories and files in a vault folder cleanly without noise directories.",
     promptSnippet: "List folders and notes inside an Obsidian vault",
     exposure: "deferred",
@@ -708,7 +709,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
 
   pi.registerTool({
     name: "vault_set_profile",
-    label: "Update vault search profile",
+    label: tr("Update vault search profile"),
     description: "Save a vault's role (description) or intended use (task). Omitted fields are preserved.",
     promptSnippet: "Describe a vault for search routing",
     exposure: "deferred",
@@ -737,7 +738,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 10. vault_status
   pi.registerTool({
     name: "vault_status",
-    label: "Obsidian Vault Status",
+    label: tr("Obsidian Vault Status"),
     description:
       "Inspect configured Obsidian vaults, SQLite/FTS5 index stats, running companion availability, and CLI paths.",
     promptSnippet: "Check Obsidian vault list, index stats, and companion status",
@@ -761,7 +762,10 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
         });
         return formatToolResult(
           res,
-          !res.selected ? "Select a vault: " + res.vaults.map(v => v.alias).join(", ") : `${res.selected.alias}: ${res.index.notes} заметок, companion=${res.companion_online ? "live" : "offline"}`,
+          !res.selected
+            ? tr("Select a vault: ") + res.vaults.map(v => v.alias).join(", ")
+            : tr("{0}: {1} notes, companion={2}", res.selected.alias, res.index.notes,
+                res.companion_online ? tr("live") : tr("offline")),
         );
       } catch (err) {
         return formatToolError(err);
@@ -772,7 +776,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
   // 11. daily
   pi.registerTool({
     name: "daily",
-    label: "Obsidian Daily Note",
+    label: tr("Obsidian Daily Note"),
     description:
       "Resolve, read, or append to today's (or YYYY-MM-DD) daily note using the vault's daily/periodic-notes config.",
     promptSnippet: "Read or append to today's Obsidian daily note",
@@ -812,7 +816,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
 
   // /obsidian interactive TUI browser command
   pi.registerCommand("obsidian", {
-    description: "Открыть браузер Obsidian, заметку или раздел (путь.md#Заголовок)",
+    description: tr("Open the Obsidian browser, a note or a section (path.md#Heading)"),
     async getArgumentCompletions(argumentPrefix) {
       await loadStore();
       const { completeObsidianCommandArgs } = await loadMentions();
@@ -821,7 +825,7 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
     async handler(rawArgs, ctx) {
       if (!ctx.hasUI || ctx.mode !== "tui") {
         ctx.ui.notify(
-          "Команда /obsidian работает только в интерактивном TUI-режиме; используйте инструменты vault_search и note_read.",
+          tr("The /obsidian command requires the interactive TUI. Use vault_search and note_read instead."),
           "error",
         );
         return;
@@ -840,11 +844,11 @@ export default function obsidianKitExtension(pi: ExtensionAPI): void {
       const explicit = vaultByToken(firstToken);
       if (explicit) rest = rest.slice(firstToken.length).trimStart();
       if (!aliases.length) {
-        ctx.ui.notify("Нет зарегистрированных хранилищ Obsidian.", "warning");
+        ctx.ui.notify(tr("No registered Obsidian vaults."), "warning");
         return;
       }
       const initialVault = explicit?.alias ?? defaultVault(ctx.cwd)?.alias ??
-        await ctx.ui.select("Выберите хранилище", aliases);
+        await ctx.ui.select(tr("Select a vault"), aliases);
       if (!initialVault) return;
 
       const cleanedRest = ops.stripAtPrefix(rest);

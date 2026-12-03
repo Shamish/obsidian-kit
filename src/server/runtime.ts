@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { locale } from "../core/i18n";
 import { stateDir } from "../core/vaults";
 
 export interface RuntimeConfig {
@@ -40,7 +41,7 @@ export function runtime(): RuntimeConfig {
   const runDir = path.join(stateDir(), "run");
   mkdirSync(runDir, { recursive: true, mode: 0o700 });
   const hash = createHash("sha256")
-    .update(`${build}:${runDir}`)
+    .update(`${build}:${runDir}:${locale}`)
     .digest("hex")
     .slice(0, 16);
   const pipe =

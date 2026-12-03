@@ -7,7 +7,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $DistDir = Join-Path $RepoRoot "dist"
 
 if (-not (Test-Path (Join-Path $DistDir "relay.mjs"))) {
-  throw "Не найден dist/relay.mjs. Сначала выполните npm run build в $RepoRoot"
+  throw "Missing dist/relay.mjs. Run npm run build in $RepoRoot first."
 }
 
 $AgyDistDir = Join-Path $AgyPluginDir "dist"
@@ -48,4 +48,4 @@ $McpConfig = @{
   [System.Text.UTF8Encoding]::new($false)
 )
 
-Write-Host "Синхронизирован плагин obsidian-kit -> $AgyPluginDir"
+Write-Host "Synced obsidian-kit -> $AgyPluginDir"

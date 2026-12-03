@@ -1,3 +1,4 @@
+import { locale, tr } from "../core/i18n";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -68,7 +69,8 @@ import { CompressedThemes } from "./themes";
 const compress = promisify(gzip);
 const themes = new CompressedThemes();
 
-const htmlText = readFileSync(new URL("./viewer.html", import.meta.url), "utf8");
+const htmlText = readFileSync(new URL("./viewer.html", import.meta.url), "utf8")
+  .replace('<html lang="en">', '<html lang="' + locale + '">');
 const uiRevision = createHash("sha256").update(htmlText).digest("hex").slice(0, 20);
 const viewerUri = `ui://obsidian-kit/viewer-${uiRevision}.html`;
 let editorUri = "ui://obsidian-kit/editor-dev.js.gz";
@@ -93,7 +95,7 @@ const previewMeta = {
   ui: { resourceUri: viewerUri },
   "com.google.antigravity/ui": {
     entrypoints: [
-      { type: "aux_pane", title: "Obsidian Viewer" },
+      { type: "aux_pane", title: tr("Obsidian Viewer") },
       { type: "global", title: "Obsidian" },
     ],
   },
@@ -137,7 +139,7 @@ function toolFailure(error: unknown) {
       {
         type: "text" as const,
         text: timedOut
-          ? "Превышено время ожидания ответа Obsidian."
+          ? tr("Obsidian did not respond in time.")
           : errorMessage(error),
       },
     ],
@@ -323,15 +325,15 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             resources: Object.values(listVaults(true)).map((v) => ({
               uri: vaultResourceUri(v.alias),
               name: `${v.alias} (${v.name})`,
-              title: `Хранилище ${v.alias} (${v.name})`,
-              description: `Сводка индекса, теги и недавние заметки хранилища ${v.description || v.name}`,
+              title: tr("Vault {0} ({1})", v.alias, v.name),
+              description: tr("Index summary, tags and recent notes in {0}", v.description || v.name),
               mimeType: "application/json",
             })),
           }),
           complete: { vault: completeVaultAlias },
         }),
         {
-          title: "Obsidian Vault Summary",
+          title: tr("Obsidian Vault Summary"),
           description: "JSON summary of vault index stats, companion status, recent notes, and top tags.",
           mimeType: "application/json",
           icons: [OBSIDIAN_KIT_ICON],
@@ -376,15 +378,15 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             resources: Object.values(listVaults(true)).map((v) => ({
               uri: vaultResourceUri(v.alias, "active"),
               name: `${v.alias}: active note`,
-              title: `[${v.alias}] Активная заметка`,
-              description: `Текущая открытая вкладка в Obsidian Desktop для ${v.alias}`,
+              title: tr("[{0}] Active note", v.alias),
+              description: tr("Current Obsidian Desktop tab for {0}", v.alias),
               mimeType: "text/markdown",
             })),
           }),
           complete: { vault: completeVaultAlias },
         }),
         {
-          title: "Active Obsidian Note",
+          title: tr("Active Obsidian Note"),
           description: "Markdown content of the currently active note in Obsidian Desktop.",
           mimeType: "text/markdown",
           icons: [OBSIDIAN_KIT_ICON],
@@ -398,7 +400,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
                 {
                   uri: uri.href,
                   mimeType: "text/markdown",
-                  text: `> Активная заметка не определена (Obsidian закрыт или активная вкладка отсутствует для хранилища ${v.alias}).\n`,
+                  text: tr("> No active note. Obsidian is closed or there is no active tab for {0}.\n", v.alias),
                 },
               ],
             };
@@ -407,7 +409,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
           const abs = vaultFile(v.path, rel);
           const text = existsSync(abs)
             ? await readTextExact(abs)
-            : `> Активный файл не найден на диске: ${rel}\n`;
+            : tr("> Active file not found on disk: {0}\n", rel);
           return {
             contents: [{ uri: uri.href, mimeType: "text/markdown", text }],
           };
@@ -421,15 +423,15 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             resources: Object.values(listVaults(true)).map((v) => ({
               uri: vaultResourceUri(v.alias, "daily"),
               name: `${v.alias}: daily note`,
-              title: `[${v.alias}] Ежедневная заметка`,
-              description: `Сегодняшняя daily note в хранилище ${v.alias}`,
+              title: tr("[{0}] Daily note", v.alias),
+              description: tr("Today’s daily note in {0}", v.alias),
               mimeType: "text/markdown",
             })),
           }),
           complete: { vault: completeVaultAlias },
         }),
         {
-          title: "Today's Daily Note",
+          title: tr("Today's Daily Note"),
           description: "Markdown content of today's daily note resolved via daily/periodic-notes config.",
           mimeType: "text/markdown",
           icons: [OBSIDIAN_KIT_ICON],
@@ -440,7 +442,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
           const abs = vaultFile(v.path, rel);
           const text = existsSync(abs)
             ? await readTextExact(abs)
-            : `> Ежедневная заметка на сегодня ещё не создана: ${rel}\n`;
+            : tr("> Today’s daily note has not been created yet: {0}\n", rel);
           return {
             contents: [{ uri: uri.href, mimeType: "text/markdown", text }],
           };
@@ -486,7 +488,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
           },
         }),
         {
-          title: "Obsidian Note",
+          title: tr("Obsidian Note"),
           description: "Read any Markdown note from a configured Obsidian vault by alias and path.",
           mimeType: "text/markdown",
           icons: [OBSIDIAN_KIT_ICON],
@@ -496,7 +498,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
           const rel = normalizeRelPath(decodeTemplateVar(variables.path));
           const abs = vaultFile(v.path, rel);
           if (!existsSync(abs)) {
-            throw new Error(`Файл не найден: ${rel}`);
+            throw new Error(tr("File not found: {0}", rel));
           }
           const text = await readTextExact(abs);
           return {
@@ -509,7 +511,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_read",
         {
-          title: "Read note",
+          title: tr("Read note"),
           description:
             "Read a vault note as markdown, outline, frontmatter JSON, or a specific heading/block/frontmatter section.",
           inputSchema: z.object({
@@ -539,7 +541,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_write",
         {
-          title: "Write note",
+          title: tr("Write note"),
           description:
             "Create, overwrite, or append a note in a vault while preserving line endings and updating the local index.",
           inputSchema: z.object({
@@ -566,7 +568,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_patch",
         {
-          title: "Patch note",
+          title: tr("Patch note"),
           description:
             "Patch heading/block/frontmatter/text with content, or use target_type=heading to insert_section (title, position), move_section (destination, position), or swap_sections (other sibling). Section operations include descendants.",
           inputSchema: z.object({
@@ -600,7 +602,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_props",
         {
-          title: "Read or edit frontmatter",
+          title: tr("Read or edit frontmatter"),
           description: "Inspect, set, or remove YAML frontmatter properties safely via YAML AST.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -626,7 +628,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_move",
         {
-          title: "Move or rename note",
+          title: tr("Move or rename note"),
           description:
             "Move or rename a note. Uses running Obsidian app.fileManager.renameFile to update wikilinks when open; otherwise moves safely on disk.",
           inputSchema: z.object({
@@ -650,11 +652,11 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
               const dstAbs = vaultFile(v.path, dstRel);
               if (!samePath(srcAbs, dstAbs) && existsSync(dstAbs)) {
                 const elicited = await elicitConfirm(
-                  `Перезаписать существующую заметку ${v.alias}:${dstRel}?`,
-                  "Подтвердить перезапись",
+                  tr("Overwrite existing note {0}:{1}?", v.alias, dstRel),
+                  tr("Confirm overwrite"),
                 );
                 if (elicited === false) {
-                  return toolFailure(new Error("Перемещение отменено пользователем."));
+                  return toolFailure(new Error(tr("Move canceled by user.")));
                 }
                 if (elicited === true) {
                   allowOverwrite = true;
@@ -673,7 +675,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_delete",
         {
-          title: "Delete note",
+          title: tr("Delete note"),
           description: "Delete a note from disk (requires confirmation) and remove it from the local index.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -690,7 +692,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             const rel = normalizeRelPath(stripAtPrefix(args.path));
             const abs = vaultFile(v.path, rel);
             if (!existsSync(abs)) {
-              throw new Error(`Файл не найден: ${rel}`);
+              throw new Error(tr("File not found: {0}", rel));
             }
 
             let confirmed = Boolean(args.confirm);
@@ -702,11 +704,11 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             const incoming = graph.total ?? 0;
             const sources = (graph.backlinks ?? []).map((b) => b.source).join(", ");
             const elicited = await elicitConfirm(
-              `Удалить заметку ${v.alias}:${rel}? Входящих ссылок (backlinks): ${incoming}${sources ? ` (${sources})` : ""}.`,
-              "Подтвердить удаление",
+              tr("Delete note {0}:{1}? Backlinks: {2}{3}.", v.alias, rel, incoming, sources ? ` (${sources})` : ""),
+              tr("Confirm deletion"),
             );
             if (elicited === false) {
-              return toolFailure(new Error("Удаление отменено пользователем."));
+              return toolFailure(new Error(tr("Deletion canceled by user.")));
             }
             if (elicited === true) {
               confirmed = true;
@@ -724,7 +726,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "vault_search",
         {
-          title: "Search vault index",
+          title: tr("Search vault index"),
           description:
             "Search notes via incremental SQLite FTS5 BM25, tags, YAML type, path prefix, mtime, or JsonLogic filters.",
           inputSchema: z.object({
@@ -757,7 +759,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "vault_graph",
         {
-          title: "Query wikilink graph",
+          title: tr("Query wikilink graph"),
           description:
             "Query local wikilink graph: backlinks, outgoing links, unresolved links, orphan notes, deadend notes, or tag counts.",
           inputSchema: z.object({
@@ -790,7 +792,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "vault_ls",
         {
-          title: "List vault directory",
+          title: tr("List vault directory"),
           description: "List subdirectories and files in a vault folder cleanly without noise directories.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -816,7 +818,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "vault_set_profile",
         {
-          title: "Update vault search profile",
+          title: tr("Update vault search profile"),
           description: "Save a vault's role (description) or intended use (task) for search routing. Omitted fields are preserved.",
           inputSchema: z.object({
             vault: z.string().trim().min(1),
@@ -837,7 +839,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "vault_status",
         {
-          title: "Vault and companion status",
+          title: tr("Vault and companion status"),
           description:
             "Inspect configured Obsidian vaults, SQLite/FTS5 index stats, running companion availability, and CLI paths.",
           inputSchema: z.object({
@@ -861,7 +863,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "daily",
         {
-          title: "Daily note helper",
+          title: tr("Daily note helper"),
           description:
             "Resolve, read, or append to today's (or specific YYYY-MM-DD) daily note using the vault's daily/periodic-notes config.",
           inputSchema: z.object({
@@ -888,7 +890,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "note_preview",
         {
-          title: "Obsidian Viewer",
+          title: tr("Obsidian Viewer"),
           description:
             "Open a new embedded reader when the user asks to see a note. An open reader refreshes automatically after edits. Do not call this tool to refresh it. Use mode=workspace for browsing or editing.",
           inputSchema: z.object({
@@ -919,7 +921,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
               if (!within(chosenVault.path, abs)) {
                 throw new PreviewError(
                   "OUTSIDE_VAULT",
-                  "Файл находится вне настроенных хранилищ Obsidian.",
+                  tr("This file is outside the configured Obsidian vaults."),
                 );
               }
               rel = obsidianPath(chosenVault.path, abs);
@@ -993,7 +995,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "ui_vaults",
         {
-          title: "UI list vaults",
+          title: tr("UI list vaults"),
           description: "List configured vaults and active note for viewer navigation.",
           inputSchema: z.object({}),
           annotations: { readOnlyHint: true, openWorldHint: false },
@@ -1022,7 +1024,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "ui_search",
         {
-          title: "UI quick search",
+          title: tr("UI quick search"),
           description: "Search notes or return recent notes for interactive viewer picker.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -1056,7 +1058,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "ui_render",
         {
-          title: "UI render note",
+          title: tr("UI render note"),
           description: "Render note natively via Obsidian companion or offline fallback.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -1076,7 +1078,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             const rel = normalizeRelPath(stripAtPrefix(rawPath));
             const abs = vaultFile(v.path, rel);
             if (!existsSync(abs)) {
-              throw new PreviewError("NOT_FOUND", `Файл не найден: ${rel}`);
+              throw new PreviewError("NOT_FOUND", tr("File not found: {0}", rel));
             }
 
             const fileStat = await stat(abs, { bigint: true });
@@ -1164,7 +1166,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "ui_read_source",
         {
-          title: "UI read raw source",
+          title: tr("UI read raw source"),
           description: "Read raw Markdown source with revision/mtime for interactive editor.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -1199,7 +1201,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "ui_save_source",
         {
-          title: "UI save edited source",
+          title: tr("UI save edited source"),
           description: "Persist edited Markdown with optimistic revision check and update index.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -1220,14 +1222,14 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
                 if (!existsSync(abs)) {
                   throw new PreviewError(
                     "CONFLICT",
-                    "Файл был удалён или перемещён на диске.",
+                    tr("The file was deleted or moved on disk."),
                   );
                 }
                 const current = await readTextExact(abs);
                 if (digest(current) !== expectedRevision) {
                   throw new PreviewError(
                     "CONFLICT",
-                    "Файл был изменён на диске. Обновите содержимое перед сохранением.",
+                    tr("The file changed on disk. Refresh before saving."),
                   );
                 }
               }
@@ -1252,7 +1254,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
       server.registerTool(
         "ui_open_in_obsidian",
         {
-          title: "UI open note in Obsidian",
+          title: tr("UI open note in Obsidian"),
           description: "Open the current note or a link target inside Obsidian Desktop.",
           inputSchema: z.object({
             vault: z.string().optional(),
@@ -1269,10 +1271,10 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
             if (renderId && linkId !== undefined) {
               const saved = snapshots.get(renderId);
               if (!saved) {
-                throw new Error("Кэш ссылок устарел; обновите предпросмотр.");
+                throw new Error(tr("The link cache is out of date. Refresh the preview."));
               }
               const link = saved.links[linkId];
-              if (!link) throw new Error("Ссылка не найдена.");
+              if (!link) throw new Error(tr("Link not found."));
               if (link.external) {
                 return uiResult({ externalUrl: link.target });
               }
@@ -1292,7 +1294,7 @@ export function serveConnection(stream: Duplex, relayCwd: string) {
               });
             }
 
-            if (!rawPath) throw new Error("Требуется path или renderId+linkId.");
+            if (!rawPath) throw new Error(tr("Provide path or both renderId and linkId."));
             const v = resolveVault(vault, await resolveSessionCwd(vault));
             const rel = normalizeRelPath(stripAtPrefix(rawPath));
             const abs = vaultFile(v.path, rel);

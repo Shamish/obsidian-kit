@@ -1,6 +1,8 @@
+import { tr } from "./i18n";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { readSettings, stateDir } from "./config";
+export { tr } from "./i18n";
 export { stateDir, readSettings } from "./config";
 import os from "node:os";
 import path from "node:path";
@@ -102,9 +104,9 @@ function openProfiles(file: string) {
 export function setVaultProfile(params: { vault: string; description?: string; task?: string }) {
   const { vault, description, task } = params;
   if (!vault.trim() || (description === undefined && task === undefined)) {
-    throw new Error("Provide a vault and a description or task.");
+    throw new Error(tr("Provide a vault and a description or task."));
   }
-  if (description?.trim() === "" || task?.trim() === "") throw new Error("Profile values must contain text.");
+  if (description?.trim() === "" || task?.trim() === "") throw new Error(tr("Profile values must contain text."));
   const target = resolveVault(vault);
   mkdirSync(stateDir(), { recursive: true });
   const db = openProfiles(path.join(stateDir(), "vault-profiles.sqlite"));
@@ -176,11 +178,11 @@ export function defaultVault(cwd: string | null = process.cwd()): VaultInfo | nu
 export function resolveVault(vault?: string | null, cwd: string | null = process.cwd()): VaultInfo {
   const vaults = listVaults();
   const entries = Object.values(vaults);
-  if (!entries.length) throw new Error("No registered Obsidian vaults: " + obsidianRegistryPath());
+  if (!entries.length) throw new Error(tr("No registered Obsidian vaults: ") + obsidianRegistryPath());
   if (!vault?.trim()) {
     const selected = defaultVault(cwd);
     if (selected) return selected;
-    throw new Error("Specify a vault: " + Object.keys(vaults).join(", "));
+    throw new Error(tr("Specify a vault: ") + Object.keys(vaults).join(", "));
   }
 
   const key = vault.trim();
@@ -193,5 +195,5 @@ export function resolveVault(vault?: string | null, cwd: string | null = process
   }
 
   const known = entries.map((v) => `${v.alias} (${v.name})`).join(", ");
-  throw new Error(`хранилище ${JSON.stringify(vault)} не найдено; известны: ${known}`);
+  throw new Error(tr("Vault {0} not found. Available vaults: {1}", JSON.stringify(vault), known));
 }

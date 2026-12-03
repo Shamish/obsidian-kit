@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { isMap, isScalar, parseDocument, stringify as yamlStringify } from "yaml";
 import { dominantNewline, toNewline } from "./paths";
 
@@ -139,7 +140,7 @@ export function updateFrontmatterProps(
   const contents = doc.contents;
   const empty = contents === null || (isScalar(contents) && contents.value === null);
   if (doc.errors.length > 0 || (!empty && !isMap(contents))) {
-    throw new Error("Свойства frontmatter должны быть корректным YAML-словарём.");
+    throw new Error(tr("Frontmatter must be a valid YAML mapping."));
   }
   if (empty) doc.contents = null;
 
@@ -451,7 +452,7 @@ export function patchSection(text: string, operation: SectionOperation, args: {
   function resolve(target?: string): Section {
     const path = parseHeadingTarget(target ?? "");
     const matches = sections.filter(section => matchesHeading(section, path));
-    if (matches.length !== 1) throw new Error(`Expected one heading for "${target ?? ""}", found ${matches.length}`);
+    if (matches.length !== 1) throw new Error(tr("Expected one heading for \"{0}\", found {1}", target ?? "", matches.length));
     return matches[0];
   }
   const target = resolve(args.target);
@@ -466,7 +467,7 @@ export function patchSection(text: string, operation: SectionOperation, args: {
     if (!delta) return chunk;
     const descendants = sections.filter(s => s.markerStart >= section.markerStart && s.markerStart < section.contentEnd);
     for (const s of descendants.reverse()) {
-      if (s.level + delta > 6) throw new Error("Descendant heading level exceeds six");
+      if (s.level + delta > 6) throw new Error(tr("Descendant heading level exceeds six"));
       const i = s.markerStart - section.markerStart;
       chunk = chunk.slice(0, i) + "#".repeat(s.level + delta) + chunk.slice(i + s.level);
     }
@@ -475,7 +476,7 @@ export function patchSection(text: string, operation: SectionOperation, args: {
   if (operation === "swap_sections") {
     const other = resolve(args.other);
     if (target === other || target.parent !== other.parent) {
-      throw new Error("Swap requires distinct sibling headings");
+      throw new Error(tr("Swap requires distinct sibling headings"));
     }
     const [a, b] = target.markerStart < other.markerStart ? [target, other] : [other, target];
     return text.slice(0, a.markerStart) + atLevel(b, a.level) + text.slice(end(a), b.markerStart) + atLevel(a, b.level) + text.slice(end(b));
@@ -483,21 +484,21 @@ export function patchSection(text: string, operation: SectionOperation, args: {
 
   const anchor = operation === "move_section" ? resolve(args.destination) : target;
   const pos = args.position;
-  if (!pos || !sectionPositions.includes(pos)) throw new Error("A section position is required");
+  if (!pos || !sectionPositions.includes(pos)) throw new Error(tr("A section position is required"));
   const child = pos === "first_child" || pos === "last_child";
   const children = child ? sections.filter(s => s.parent === anchor) : [];
   const neighbor = pos === "first_child" ? children[0] : children.at(-1);
   const level = child ? neighbor?.level ?? anchor.level + 1 : anchor.level;
   let offset = pos === "before" ? anchor.markerStart : pos === "first_child" && neighbor ? neighbor.markerStart : anchor.contentEnd;
   let chunk: string;
-  if (level > 6) throw new Error("Heading level exceeds six");
+  if (level > 6) throw new Error(tr("Heading level exceeds six"));
   if (operation === "insert_section") {
-    if (!args.title?.trim() || /[\r\n]/.test(args.title)) throw new Error("A single-line section title is required");
+    if (!args.title?.trim() || /[\r\n]/.test(args.title)) throw new Error(tr("A single-line section title is required"));
     chunk = "#".repeat(level) + " " + args.title.trim();
     if (args.content) chunk += nl + toNewline(args.content, nl);
-    if (sectionsOf(chunk).slice(1).some(s => s.level <= level)) throw new Error("Body headings must be descendants of the inserted heading");
+    if (sectionsOf(chunk).slice(1).some(s => s.level <= level)) throw new Error(tr("Body headings must be descendants of the inserted heading"));
   } else {
-    if (anchor.markerStart >= target.markerStart && anchor.markerStart < target.contentEnd) throw new Error("Destination lies inside source section");
+    if (anchor.markerStart >= target.markerStart && anchor.markerStart < target.contentEnd) throw new Error(tr("Destination lies inside source section"));
     if ((offset === target.markerStart || offset === target.contentEnd) && level === target.level) return text;
     chunk = atLevel(target, level);
     if (offset >= target.contentEnd) offset -= target.contentEnd - target.markerStart;
@@ -612,11 +613,11 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
     const exists = Object.prototype.hasOwnProperty.call(parsed.frontmatter, opts.target);
 
     if (scope === "marker") {
-      if (!exists) throw new Error(`ключ frontmatter ${JSON.stringify(opts.target)} не найден`);
+      if (!exists) throw new Error(tr("Frontmatter key {0} not found", JSON.stringify(opts.target)));
       const oldVal = parsed.frontmatter[opts.target];
       const newKey = String(val).trim();
       if (!newKey) {
-        throw new Error("новое имя ключа frontmatter не может быть пустым");
+        throw new Error(tr("The new frontmatter key cannot be empty"));
       }
       return updateFrontmatterProps(text, {
         remove: [opts.target],
@@ -625,7 +626,7 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
     }
 
     if (!exists && !opts.createTargetIfMissing) {
-      throw new Error(`ключ frontmatter ${JSON.stringify(opts.target)} не найден`);
+      throw new Error(tr("Frontmatter key {0} not found", JSON.stringify(opts.target)));
     }
 
     const current = parsed.frontmatter[opts.target];
@@ -634,18 +635,18 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
       if (Array.isArray(current)) {
         const items = Array.isArray(val) ? val : [val];
         if (opts.rejectIfContentPreexists && items.some((x) => current.includes(x))) {
-          throw new Error("content already exists at target");
+          throw new Error(tr("content already exists at target"));
         }
         nextVal = opts.operation === "prepend" ? [...items, ...current] : [...current, ...items];
       } else if (typeof current === "string") {
         const str = String(val);
         if (opts.rejectIfContentPreexists && current.includes(str)) {
-          throw new Error("content already exists at target");
+          throw new Error(tr("content already exists at target"));
         }
         nextVal = opts.operation === "prepend" ? str + current : current + str;
       }
     } else if (opts.rejectIfContentPreexists && exists && JSON.stringify(current) === JSON.stringify(val)) {
-      throw new Error("content already exists at target");
+      throw new Error(tr("content already exists at target"));
     }
 
     return updateFrontmatterProps(text, { set: { [opts.target]: nextVal } }).text;
@@ -655,11 +656,11 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
     let range = findHeadingRange(text, opts.target);
     if (!range) {
       if (!opts.createTargetIfMissing) {
-        throw new Error(`target not found in document: ${opts.target}`);
+        throw new Error(tr("target not found in document: {0}", opts.target));
       }
       const parts = parseHeadingTarget(opts.target);
       if (!parts.length) {
-        throw new Error("target заголовка не может быть пустым");
+        throw new Error(tr("Heading target cannot be empty"));
       }
       const leaf = parts[parts.length - 1];
       const level = Math.min(6, Math.max(1, parts.length));
@@ -680,7 +681,7 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
     const current = text.slice(start, end);
 
     if (opts.rejectIfContentPreexists && payload.trim() && current.includes(payload.trim())) {
-      throw new Error("content already exists at target");
+      throw new Error(tr("content already exists at target"));
     }
 
     let replacement: string;
@@ -708,7 +709,7 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
 
   if (opts.targetType === "block") {
     const range = findBlockRange(text, opts.target);
-    if (!range) throw new Error(`block ^${opts.target.replace(/^\^/, "")} not found`);
+    if (!range) throw new Error(tr("block ^{0} not found", opts.target.replace(/^\^/, "")));
     const payload = toNewline(opts.content, nl);
     if (scope === "marker") {
       const cleanId = payload.trim().replace(/^\^/, "");
@@ -716,7 +717,7 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
     }
     const current = text.slice(range.start, range.end);
     if (opts.rejectIfContentPreexists && payload.trim() && current.includes(payload.trim())) {
-      throw new Error("content already exists at target");
+      throw new Error(tr("content already exists at target"));
     }
     const id = text.slice(range.idStart, range.idEnd);
     let replacement: string;
@@ -746,7 +747,7 @@ export function patchMarkdown(text: string, opts: PatchOptions): string {
     return text.slice(0, range.start) + replacement + text.slice(range.end);
   }
 
-  throw new Error(`неподдерживаемый targetType: ${opts.targetType}`);
+  throw new Error(tr("Unsupported targetType: {0}", opts.targetType));
 }
 
 export function serializeFrontmatter(obj: Record<string, unknown>): string {

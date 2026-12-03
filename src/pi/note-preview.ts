@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import { stripVTControlCharacters } from "node:util";
 import { getMarkdownTheme } from "@earendil-works/pi-coding-agent";
 import { Markdown } from "@earendil-works/pi-tui";
@@ -26,7 +27,7 @@ function formatObsidianSyntax(source: string): string[] {
         const label = alias.join("|").trim() || target.trim();
         if (!label) return match;
         const escaped = label.replace(/[\\`*_{}\[\]()<>!|~&]/g, "\\$&");
-        return `**${embed ? "Вложение — " : ""}${escaped}**`;
+        return "**" + (embed ? tr("Attachment — ") : "") + escaped + "**";
       },
     );
     if (quotePrefix) {

@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { samePath } from "../core/paths";
@@ -90,14 +91,14 @@ export async function companionRequest<T>(
   } catch {
     throw new PreviewError(
       "OBSIDIAN_UNAVAILABLE",
-      `Некорректный ответ компаньона (${response.status}).`,
+      tr("Invalid companion response ({0}).", response.status),
     );
   }
   if (!response.ok) {
     const err = data as { code?: string; error?: string; message?: string };
     throw new PreviewError(
       err.code || "OBSIDIAN_ERROR",
-      err.error || err.message || `Ошибка компаньона (${response.status}).`,
+      err.error || err.message || tr("Companion error ({0}).", response.status),
     );
   }
   return data as T;

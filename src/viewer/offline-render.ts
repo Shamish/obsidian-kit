@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import DOMPurify from "dompurify";
 import { parseDocument } from "yaml";
 
@@ -62,7 +63,7 @@ function renderInline(text: string): string {
     const cleanTarget = target.trim();
     const label = alias || cleanTarget;
     return stash(
-      `<span class="offline-embed">Вложение: <a class="internal-link" href="#" data-wikilink="${cleanTarget}">${label}</a></span>`,
+      `<span class="offline-embed">${tr("Attachment:")} <a class="internal-link" href="#" data-wikilink="${cleanTarget}">${label}</a></span>`,
     );
   });
 
@@ -127,7 +128,7 @@ function renderFrontmatterHtml(yamlText: string): string {
         return `<tr><th>${escapeHtml(key)}</th><td>${cell}</td></tr>`;
       })
       .join("");
-    return `<details class="offline-properties" open><summary>Свойства (${entries.length})</summary><table>${rows}</table></details>`;
+    return `<details class="offline-properties" open><summary>${tr("Properties")} (${entries.length})</summary><table>${rows}</table></details>`;
   } catch {
     return `<pre class="offline-frontmatter-raw"><code>${escapeHtml(yamlText)}</code></pre>`;
   }
@@ -169,7 +170,7 @@ export function renderMarkdownOffline(
         i++;
       }
       if (lang === "dataview" || lang === "dataviewjs" || lang === "tasks" || lang === "base") {
-        warnings.push(`Блок \`${lang}\` в офлайн-режиме показан как исходник.`);
+        warnings.push(tr("The `{0}` block is shown as source in offline mode.", lang));
       }
       out.push(
         `<pre class="offline-code" data-lang="${escapeHtml(lang)}"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`,

@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import {
   Key, matchesKey, truncateToWidth, type TuiMouseEvent, type TuiMouseEventResult,
@@ -154,7 +155,7 @@ export class ObsidianBrowser {
     const gen = ++this.generation;
     const vault = this.currentVault;
     if (!vault) {
-      this.errorMsg = "Хранилища Obsidian не найдены в obsidian.json.";
+      this.errorMsg = tr("No Obsidian vaults found in obsidian.json.");
       this.requestRender();
       return;
     }
@@ -279,7 +280,7 @@ export class ObsidianBrowser {
       );
       if (match < 0) {
         screen.preview.setSource("");
-        throw new Error(`Раздел не найден — ${target}`);
+        throw new Error(tr("Section not found — {0}", target));
       }
       const heading = screen.headings[match];
       const next = screen.headings.slice(match + 1).find((entry) => entry.level <= heading.level);
@@ -408,8 +409,8 @@ export class ObsidianBrowser {
       const abs = vaultFile(vault.path, rel);
       const ok = await openInCompanion(vault.path, abs);
       this.statusMsg = ok
-        ? `Открыто в Obsidian: ${rel}`
-        : `Obsidian Desktop не запущен (obsidian://open?vault=${encodeURIComponent(vault.name)}&file=${encodeURIComponent(rel)})`;
+        ? tr("Opened in Obsidian: {0}", rel)
+        : tr("Obsidian Desktop is not running (obsidian://open?vault={0}&file={1})", encodeURIComponent(vault.name), encodeURIComponent(rel));
     } catch (err) {
       this.statusMsg = err instanceof Error ? err.message : String(err);
     }
@@ -592,13 +593,13 @@ export class ObsidianBrowser {
         ? screen.vault
         : this.currentVault
           ? `${this.currentVault.alias} (${this.currentVault.name})`
-          : "нет хранилищ";
+          : tr("no vaults");
     const statsStr = this.indexStats
-      ? ` · ${this.indexStats.notes} заметок, ${this.indexStats.links} ссылок`
+      ? tr(" · {0} notes, {1} links", this.indexStats.notes, this.indexStats.links)
       : "";
     const compStr = this.companionOnline
       ? theme.fg("success", " ● Obsidian Live")
-      : theme.fg("dim", " ○ Offline");
+      : theme.fg("dim", " ○ " + tr("Offline"));
 
     const header =
       theme.fg("toolTitle", theme.bold("Obsidian ")) +
@@ -616,13 +617,13 @@ export class ObsidianBrowser {
       : this.statusMsg
         ? theme.fg("accent", this.statusMsg)
         : this.loading
-          ? theme.fg("dim", "Загрузка индекса…")
-          : theme.fg("dim", "Готово");
+          ? theme.fg("dim", tr("Loading index…"))
+          : theme.fg("dim", tr("Ready"));
 
     const hints =
       screen.kind === "list"
-        ? "↑↓/jk · PgUp/PgDn · Enter открыть · / поиск · Tab хранилище · 1/2/3 вкладки · i путь · o в Obsidian · r обновить · Esc выход"
-        : `↑↓/PgUp/PgDn · h разделы · b связи (${screen.links.length}) · i путь · c фрагмент · o в Obsidian · r обновить · Esc назад`;
+        ? tr("↑↓/jk · PgUp/PgDn · Enter open · / search · Tab vault · 1/2/3 tabs · i path · o in Obsidian · r refresh · Esc exit")
+        : tr("↑↓/PgUp/PgDn · h outline · b links ({0}) · i path · c excerpt · o in Obsidian · r refresh · Esc back", screen.links.length);
 
     return [header, ...body, statusLine, theme.fg("dim", hints)].map((line) =>
       truncateToWidth(line, w),
@@ -632,9 +633,9 @@ export class ObsidianBrowser {
   private renderListBody(screen: ListScreen, width: number): string[] {
     const theme = this.options.theme;
     const tabs: Array<[ListTab, string]> = [
-      ["notes", "1:Заметки"],
-      ["unresolved", "2:Битые ссылки"],
-      ["orphans", "3:Сироты"],
+      ["notes", tr("1:Notes")],
+      ["unresolved", tr("2:Broken links")],
+      ["orphans", tr("3:Orphans")],
     ];
     const tabBar = tabs
       .map(([id, label]) =>
@@ -645,10 +646,10 @@ export class ObsidianBrowser {
       .join(" ");
 
     const searchBar = this.searching
-      ? theme.fg("warning", `Поиск> ${this.searchQuery}█`)
+      ? theme.fg("warning", tr("Search> {0}█", this.searchQuery))
       : this.searchQuery
-        ? theme.fg("muted", `Фильтр: "${this.searchQuery}" (/ изменить, Esc сброс)`)
-        : theme.fg("dim", "Нажмите / для мгновенного FTS5-поиска");
+        ? theme.fg("muted", tr("Filter: \"{0}\" (/ edit, Esc clear)", this.searchQuery))
+        : theme.fg("dim", tr("Press / to search with FTS5"));
 
     const lines: string[] = [tabBar, searchBar, theme.fg("dim", "─".repeat(Math.min(width, 90)))];
     const rowsCap = this.pageSize;
@@ -664,7 +665,7 @@ export class ObsidianBrowser {
           : screen.orphans.map((o) => ({ main: o.path, sub: o.title }));
 
     if (!rows.length) {
-      lines.push(theme.fg("dim", "  (пусто)"));
+      lines.push(theme.fg("dim", tr("  (empty)")));
     } else {
       const half = Math.floor(rowsCap / 2);
       const start = Math.max(0, Math.min(screen.cursor - half, Math.max(0, rows.length - rowsCap)));
@@ -687,8 +688,8 @@ export class ObsidianBrowser {
     const theme = this.options.theme;
     const titleBar =
       theme.fg("accent", theme.bold(screen.path)) +
-      (screen.panel === "links" ? theme.fg("warning", " [Связи — Enter перейти, b текст]") : "") +
-      (screen.panel === "outline" ? theme.fg("warning", " [Разделы — Enter открыть, h текст]") : "");
+      (screen.panel === "links" ? theme.fg("warning", tr(" [Links — Enter follow, b text]")) : "") +
+      (screen.panel === "outline" ? theme.fg("warning", tr(" [Outline — Enter open, h text]")) : "");
 
     const propsPreview = screen.frontmatterEntries
       .slice(0, 5)
@@ -696,7 +697,7 @@ export class ObsidianBrowser {
       .join(" | ");
     const propsLine = propsPreview
       ? theme.fg("muted", `YAML: ${propsPreview}`)
-      : theme.fg("dim", "YAML: (нет frontmatter)");
+      : theme.fg("dim", tr("YAML: (no frontmatter)"));
 
     const lines: string[] = [
       titleBar,
@@ -716,7 +717,7 @@ export class ObsidianBrowser {
           (link.kind === "backlink" ? theme.fg("success", "← ") : theme.fg("accent", "→ ")) + link.path,
         );
       if (!rows.length) {
-        lines.push(theme.fg("dim", outline ? "  В заметке нет заголовков." : "  Нет входящих и исходящих ссылок."));
+        lines.push(theme.fg("dim", outline ? tr("  No headings in this note.") : tr("  No incoming or outgoing links.")));
       } else {
         const half = Math.floor(bodyCap / 2);
         const start = Math.max(

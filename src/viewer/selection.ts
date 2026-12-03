@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 export interface FileContext {
   vault: string;
   path: string;
@@ -20,14 +21,14 @@ export function readSelection(root: HTMLElement, isSource: boolean): ReadingSele
   const text = isSource ? range.toString() : selection.toString();
   if (!text.trim()) return;
 
-  let location = isSource ? "Исходник" : "Чтение";
+  let location = isSource ? tr("Source") : tr("Read");
   if (isSource) {
     const before = range.cloneRange();
     before.selectNodeContents(root);
     before.setEnd(range.startContainer, range.startOffset);
     const start = before.toString().split("\n").length;
     const end = start + text.split("\n").length - 1;
-    location = start === end ? `строка ${start}` : `строки ${start}–${end}`;
+    location = start === end ? tr("line {0}", start) : tr("lines {0}–{1}", start, end);
   } else {
     const anchor =
       range.startContainer.nodeType === 1
@@ -41,7 +42,7 @@ export function readSelection(root: HTMLElement, isSource: boolean): ReadingSele
           Boolean(node.compareDocumentPosition(range.startContainer) & 4),
       );
     if (heading) {
-      location = `раздел «${heading.dataset.heading || heading.textContent?.trim()}»`;
+      location = tr("section “{0}”", heading.dataset.heading || heading.textContent?.trim());
     }
   }
   return { text, location };
@@ -52,16 +53,16 @@ export function formatSelectionContext(
   selection: ReadingSelection,
 ): string {
   if (!selection.text.trim()) {
-    throw new Error("Сначала выделите фрагмент текста.");
+    throw new Error(tr("Select some text first."));
   }
   if (new TextEncoder().encode(selection.text).length > MAX_SELECTION_BYTES) {
-    throw new Error("Выделение превышает 32 КБ; выберите фрагмент поменьше.");
+    throw new Error(tr("Selection exceeds 32 KB. Select a smaller excerpt."));
   }
   return [
-    `Хранилище: ${file.vault}`,
-    `Заметка: ${file.path}`,
-    `Позиция: ${selection.location}`,
-    file.revision ? `Ревизия: ${file.revision.slice(0, 12)}` : "",
+    tr("Vault: {0}", file.vault),
+    tr("Note: {0}", file.path),
+    tr("Location: {0}", selection.location),
+    file.revision ? tr("Revision: {0}", file.revision.slice(0, 12)) : "",
     "",
     selection.text,
   ]

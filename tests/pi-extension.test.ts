@@ -217,7 +217,7 @@ describe("native Pi 1.6.1 extension & /obsidian TUI browser", () => {
         theme: fakeTheme,
         confirm: async (_title: string, msg: string) => {
           confirmCalls++;
-          assert.match(msg, /Входящих ссылок/);
+          assert.match(msg, /Входящих ссылок|Backlinks/);
           return confirmResult;
         },
         notify: () => {},
@@ -463,7 +463,7 @@ describe("native Pi 1.6.1 extension & /obsidian TUI browser", () => {
                 send("\x1b[F");
                 assert.match(rendered(), /Следующий раздел/);
                 send("h");
-                assert.match(rendered(), /Разделы/);
+                assert.match(rendered(), /Разделы|Outline/);
                 send("\x1b[B");
                 send("\r");
                 await wait(80);

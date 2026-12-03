@@ -189,7 +189,7 @@ describe("markdown helpers", () => {
           content: "text",
           createTargetIfMissing: true,
         }),
-      /пустым/,
+      /пустым|cannot be empty/,
     );
 
     assert.throws(
@@ -201,7 +201,7 @@ describe("markdown helpers", () => {
           content: "val",
           createTargetIfMissing: false,
         }),
-      /не найден/,
+      /не найден|not found/,
     );
   });
 });

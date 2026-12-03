@@ -6,10 +6,10 @@ const PLUGIN_ID = "obsidian-kit-companion";
 const root = path.resolve(import.meta.dirname, "..");
 const builtDir = path.join(root, "dist", "obsidian");
 
-async function installIntoVault(vaultPath, vaultLabel) {
+async function installIntoVault(vaultPath, vaultLabel, tr) {
   const obsidianDir = path.join(vaultPath, ".obsidian");
   if (!existsSync(obsidianDir)) {
-    console.warn(`Пропущено ${vaultLabel}: нет .obsidian в ${vaultPath}`);
+    console.warn(tr("Skipped {0}: no .obsidian directory in {1}", vaultLabel, vaultPath));
     return;
   }
   const targetDir = path.join(obsidianDir, "plugins", PLUGIN_ID);
@@ -28,31 +28,31 @@ async function installIntoVault(vaultPath, vaultLabel) {
       parsed = JSON.parse(await readFile(communityPath, "utf8"));
     } catch (err) {
       throw new Error(
-        `Повреждённый ${communityPath}: ${err instanceof Error ? err.message : String(err)}`,
+        tr("Invalid {0}: {1}", communityPath, err instanceof Error ? err.message : String(err)),
       );
     }
     if (!Array.isArray(parsed)) {
-      throw new Error(`Некорректный формат ${communityPath}: ожидался JSON-массив`);
+      throw new Error(tr("Expected a JSON array in {0}", communityPath));
     }
     list = parsed.map(String);
   }
   if (!list.includes(PLUGIN_ID)) {
     list.push(PLUGIN_ID);
     await writeFile(communityPath, JSON.stringify(list, null, 2) + "\n", "utf8");
-    console.log(`Установлен и включён ${PLUGIN_ID} в ${vaultLabel} (${targetDir})`);
+    console.log(tr("Installed and enabled {0} in {1} ({2})", PLUGIN_ID, vaultLabel, targetDir));
   } else {
-    console.log(`Обновлён ${PLUGIN_ID} в ${vaultLabel} (${targetDir})`);
+    console.log(tr("Updated {0} in {1} ({2})", PLUGIN_ID, vaultLabel, targetDir));
   }
 }
 
 async function main() {
   if (!existsSync(path.join(builtDir, "main.js"))) {
-    throw new Error("Сначала выполните npm run build");
+    throw new Error("Run npm run build first");
   }
-  const { listVaults, resolveVault, readSettings } = await import("../dist/obsidian/vaults.mjs");
+  const { listVaults, resolveVault, readSettings, tr } = await import("../dist/obsidian/vaults.mjs");
   const arg = process.argv[2];
   if (process.argv.length > 3 || (arg && arg.startsWith("-") && arg !== "--all")) {
-    throw new Error("Usage: install-companion.mjs <vault|--all>");
+    throw new Error(tr("Usage: install-companion.mjs <vault|--all>"));
   }
   const configured = readSettings().companionVaults;
   const targets = arg === "--all" ? Object.values(listVaults())
@@ -61,10 +61,10 @@ async function main() {
     : [resolveVault()];
 
   if (!targets.length) {
-    throw new Error(`Хранилища не найдены${arg ? ` (${arg})` : ""}`);
+    throw new Error(tr("No vaults found"));
   }
   for (const v of targets) {
-    await installIntoVault(v.path, `${v.alias} (${v.name})`);
+    await installIntoVault(v.path, `${v.alias} (${v.name})`, tr);
   }
 }
 

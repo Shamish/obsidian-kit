@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, statSync, watch, type FSWatcher } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -649,7 +650,7 @@ function parseEpochMs(val: string | number): number {
     return Math.abs(num) < 1e11 ? Math.trunc(num * 1000) : Math.trunc(num);
   }
   const ts = Date.parse(s);
-  if (Number.isNaN(ts)) throw new Error(`modified_after: неверный формат даты ${JSON.stringify(val)}`);
+  if (Number.isNaN(ts)) throw new Error(tr("modified_after: invalid date {0}", JSON.stringify(val)));
   return ts;
 }
 
@@ -931,7 +932,7 @@ export async function queryGraph(vault: VaultInfo, opts: GraphOptions): Promise<
 
   switch (opts.action) {
     case "backlinks": {
-      if (!opts.path) throw new Error("для action='backlinks' требуется path");
+      if (!opts.path) throw new Error(tr("action='backlinks' requires path"));
       const rows = db
         .prepare(
           "SELECT src_path, raw_target, anchor, is_embed FROM links WHERE resolved_path = ? AND src_path != ? ORDER BY src_path",
@@ -955,7 +956,7 @@ export async function queryGraph(vault: VaultInfo, opts: GraphOptions): Promise<
     }
 
     case "outgoing": {
-      if (!opts.path) throw new Error("для action='outgoing' требуется path");
+      if (!opts.path) throw new Error(tr("action='outgoing' requires path"));
       const rows = db
         .prepare(
           "SELECT raw_target, anchor, is_embed, resolved_path FROM links WHERE src_path = ? ORDER BY rowid",

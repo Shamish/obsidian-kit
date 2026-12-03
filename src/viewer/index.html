@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -621,40 +621,40 @@
     <div class="shell">
       <header class="toolbar">
         <div class="toolbar-nav">
-          <select id="vault-select" aria-label="Хранилище" disabled>
-            <option value="" disabled selected>Хранилище…</option>
+          <select id="vault-select" aria-label="Vault" disabled>
+            <option value="" disabled selected>Vault…</option>
           </select>
           <div class="search-wrap">
             <svg class="search-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" />
               <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
-            <input id="search-input" type="search" placeholder="Поиск заметок или недавние…" autocomplete="off" />
+            <input id="search-input" type="search" placeholder="Search notes or browse recent notes…" autocomplete="off" />
             <div id="search-results" class="search-results" hidden></div>
           </div>
         </div>
         <div class="toolbar-actions">
           <div class="tabs" role="tablist">
-            <button id="tab-preview" role="tab" aria-selected="true" data-mode="preview">Чтение</button>
-            <button id="tab-edit" role="tab" aria-selected="false" data-mode="edit" disabled>Правка</button>
-            <button id="tab-source" role="tab" aria-selected="false" data-mode="source" disabled>Исходник</button>
+            <button id="tab-preview" role="tab" aria-selected="true" data-mode="preview">Read</button>
+            <button id="tab-edit" role="tab" aria-selected="false" data-mode="edit" disabled>Edit</button>
+            <button id="tab-source" role="tab" aria-selected="false" data-mode="source" disabled>Source</button>
           </div>
-          <span id="mode-badge" class="badge" data-mode="offline" title="Режим рендера: Offline">
+          <span id="mode-badge" class="badge" data-mode="offline" title="Rendering: Offline">
             <span class="dot"></span>
             <span id="mode-label" class="badge-label">Offline</span>
           </span>
-          <button id="refresh-btn" class="btn btn-icon" title="Обновить" aria-label="Обновить" disabled>
+          <button id="refresh-btn" class="btn btn-icon" title="Refresh" aria-label="Refresh" disabled>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.75h-2.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-          <button id="open-ide-btn" class="btn btn-icon" title="Открыть .md в редакторе Antigravity" aria-label="Открыть в IDE" hidden>
+          <button id="open-ide-btn" class="btn btn-icon" title="Open .md in the Antigravity editor" aria-label="Open in IDE" hidden>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M4.5 2.5h5l3 3v8a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
               <path d="M9.5 2.5v3h3M6.5 9 5 10.5 6.5 12M9.5 9 11 10.5 9.5 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-          <button id="open-btn" class="btn" title="Открыть в Obsidian" disabled>
+          <button id="open-btn" class="btn" title="Open in Obsidian" disabled>
             <span class="open-btn-label">Obsidian</span>
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M6 3.5H3.5v9h9V10M9.5 2.5h4v4M13.5 2.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -678,23 +678,23 @@
               <path d="M35.5 10L31 28L19 20.5M31 28L29 54M31 28L49 23.5M31 28L46.5 45" stroke="#C3B5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               <circle cx="31" cy="28" r="3.5" fill="#E9E4FF"/>
             </svg>
-            <h2 class="empty-title">Заметка не выбрана</h2>
-            <p class="empty-hint">Найдите заметку в строке поиска выше или вызовите <code>note_preview</code>.</p>
+            <h2 class="empty-title">No note selected</h2>
+            <p class="empty-hint">Search above or call <code>note_preview</code>.</p>
             <div id="recent-section" class="recent-section" hidden>
-              <div class="recent-title">Недавние заметки</div>
+              <div class="recent-title">Recent notes</div>
               <div id="recent-list" class="recent-list"></div>
             </div>
           </div>
         </div>
         <div id="preview-panel" hidden>
-          <iframe id="document" sandbox="allow-same-origin" title="Предпросмотр заметки"></iframe>
+          <iframe id="document" sandbox="allow-same-origin" title="Note preview"></iframe>
           <div id="fallback-doc" class="fallback-doc" hidden></div>
         </div>
         <div id="edit-panel" hidden>
           <div class="edit-bar">
-            <span id="save-state">Загружено</span>
+            <span id="save-state">Loaded</span>
             <div>
-              <button id="save-btn" class="btn">Сохранить (Ctrl+S)</button>
+              <button id="save-btn" class="btn">Save (Ctrl+S)</button>
             </div>
           </div>
           <div id="editor-host"></div>
@@ -703,8 +703,8 @@
           <pre id="source-pre"></pre>
         </div>
         <div id="selection-bar" hidden>
-          <span id="selection-label">Фрагмент</span>
-          <button id="send-context-btn">В чат</button>
+          <span id="selection-label">Selection</span>
+          <button id="send-context-btn">Send to chat</button>
         </div>
       </main>
     </div>

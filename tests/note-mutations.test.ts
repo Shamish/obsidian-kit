@@ -28,7 +28,7 @@ it("handles literal multiline text patches without rewriting surrounding newline
     assert.equal(await readFile(note, "utf8"), "prefix\nnew\r\nline\r\nsuffix\nfinal\r\n");
 
     await writeFile(note, "aaa");
-    await assert.rejects(opNotePatch({ ...patch, target: "aa", content: "x" }), /несколько раз/);
+    await assert.rejects(opNotePatch({ ...patch, target: "aa", content: "x" }), /несколько раз|more than once/);
     assert.equal(await readFile(note, "utf8"), "aaa");
 
     const attachment = path.join(vaultDir, "legacy.txt");

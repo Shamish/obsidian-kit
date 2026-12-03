@@ -33,7 +33,7 @@ test("Unicode names, duplicate folders, nested roots and ambiguous selection", (
   assert.deepEqual(Object.keys(register(a, b)), ["研究-記録", "研究-記録-2"]);
   assert.equal(resolveVault(undefined, path.join(b, "folder")).path, b);
   assert.equal(vaultByToken("研究 記録"), null);
-  assert.throws(() => resolveVault(undefined, root), /Specify a vault/);
+  assert.throws(() => resolveVault(undefined, root), /Specify a vault|Укажите хранилище/);
 });
 
 test("configured alias wins over generated names and remains reserved when offline", async () => {
@@ -64,7 +64,7 @@ test("installer shares aliases, requires a target when ambiguous and supports --
   const install = (...args: string[]) => spawnSync(process.execPath,
     [path.resolve("scripts/install-companion.mjs"), ...args], { cwd: root, encoding: "utf8" });
   const installed = (dir: string) => existsSync(path.join(dir, ".obsidian/community-plugins.json"));
-  assert.match(install().stderr, /Specify a vault/);
+  assert.match(install().stderr, /Specify a vault|Укажите хранилище/);
   assert.ok(!installed(a) && !installed(b));
   assert.equal(install("notes").status, 0);
   assert.ok(!installed(a) && installed(b));
@@ -91,7 +91,7 @@ test("unavailable configured companion stops the batch before the first installa
 
 test("invalid settings never silently redirect to another vault", () => {
   for (const settings of [
-    { companionVaults: ["unknown"] }, { companionVaults: [] },
+    { locale: "unsupported" }, { companionVaults: ["unknown"] }, { companionVaults: [] },
     { vaults: { x: "relative" } }, { vaults: { a: root, b: root } },
     { defaultVault: "missing" }, { workflows: { clippingOutput: "unknown" } },
   ]) {

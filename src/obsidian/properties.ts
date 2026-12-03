@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 /** Read-only Obsidian property rows. Parsing and property types come from Obsidian. */
 export function appendProperties(
   parent: HTMLElement,
@@ -31,7 +32,7 @@ export function appendProperties(
   options.icon(indicator, "chevron-down");
   heading.append(
     indicator,
-    element("div", "metadata-properties-title", "Свойства"),
+    element("div", "metadata-properties-title", tr("Properties")),
   );
   const content = element("div", "metadata-content");
   const rows = element("div", "metadata-properties");

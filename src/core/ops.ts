@@ -1,3 +1,4 @@
+import { locale, tr } from "./i18n";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -105,7 +106,7 @@ const SKIP_LS_DIRS = new Set([
 export function formatDateYmd(input?: string): string {
   if (input) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) {
-      throw new Error("Формат даты должен быть YYYY-MM-DD.");
+      throw new Error(tr("Use YYYY-MM-DD for dates."));
     }
     const [y, m, d] = input.split("-").map(Number);
     const dt = new Date(Date.UTC(y, m - 1, d));
@@ -114,7 +115,7 @@ export function formatDateYmd(input?: string): string {
       dt.getUTCMonth() + 1 !== m ||
       dt.getUTCDate() !== d
     ) {
-      throw new Error(`Несуществующая дата: ${input}`);
+      throw new Error(tr("Invalid date: {0}", input));
     }
     return input;
   }
@@ -197,7 +198,7 @@ export function listFolderEntries(
 ) {
   const startAbs = folder ? vaultFile(vaultRoot, folder) : path.resolve(vaultRoot);
   if (!existsSync(startAbs)) {
-    throw new Error(`Папка не найдена: ${folder || "/"}`);
+    throw new Error(tr("Folder not found: {0}", folder || "/"));
   }
   const wantedExt = ext ? ext.replace(/^\./, "").toLowerCase() : null;
   const dirs: string[] = [];
@@ -308,11 +309,11 @@ export async function opNoteRead(params: {
     };
   }
   if (!params.section_type || !params.target) {
-    throw new Error("Для format='section' требуются section_type и target.");
+    throw new Error(tr("format='section' requires section_type and target."));
   }
   const value = sliceSection(text, params.section_type, params.target);
   if (value === null) {
-    throw new Error(`Секция не найдена: ${params.section_type}:${params.target}`);
+    throw new Error(tr("Section not found: {0}:{1}", params.section_type, params.target));
   }
   return {
     vault: v.alias,
@@ -382,13 +383,13 @@ export async function opNotePatch(
     let after: string;
 
     if (params.operation === "insert_section" || params.operation === "move_section" || params.operation === "swap_sections") {
-      if (params.target_type !== "heading") throw new Error("Section operations require target_type=heading");
+      if (params.target_type !== "heading") throw new Error(tr("Section operations require target_type=heading"));
       after = patchSection(before, params.operation, params);
     } else if (typeof params.content !== "string") {
-      throw new Error("content is required for replace, append and prepend");
+      throw new Error(tr("content is required for replace, append and prepend"));
     } else if (params.target_type === "text") {
       if (!params.target) {
-        throw new Error("Для target_type='text' требуется непустой target.");
+        throw new Error(tr("target_type='text' requires a nonempty target."));
       }
       const escaped = params.target
         .replace(/[.*+?^{}()$|[\]\\]/g, "\\$&")
@@ -396,13 +397,13 @@ export async function opNotePatch(
       const pattern = new RegExp(escaped, "g");
       const match = pattern.exec(before);
       if (!match) {
-        throw new Error("Указанный фрагмент target не найден в заметке.");
+        throw new Error(tr("The specified text was not found in the note."));
       }
       const firstIdx = match.index;
       const endIdx = firstIdx + match[0].length;
       pattern.lastIndex = firstIdx + 1;
       if (pattern.test(before)) {
-        throw new Error("Фрагмент target встречается несколько раз; уточните контекст.");
+        throw new Error(tr("The target occurs more than once. Include more surrounding text."));
       }
       const nl = dominantNewline(before);
       const payload = toNewline(params.content, nl);
@@ -508,7 +509,7 @@ export async function opNoteMove(
 
   if (srcRel === dstRel) {
     return await mutate(srcAbs, async () => {
-      if (!existsSync(srcAbs)) throw new Error(`Файл не найден: ${srcRel}`);
+      if (!existsSync(srcAbs)) throw new Error(tr("File not found: {0}", srcRel));
       return {
         vault: v.alias,
         moved: srcRel,
@@ -535,9 +536,9 @@ export async function opNoteMove(
     });
 
     if (!companionResult) {
-      if (!existsSync(srcAbs)) throw new Error(`Файл не найден: ${srcRel}`);
+      if (!existsSync(srcAbs)) throw new Error(tr("File not found: {0}", srcRel));
       if (!samePath(srcAbs, dstAbs) && existsSync(dstAbs) && !allowOverwrite) {
-        throw new Error(`Файл назначения уже существует: ${dstRel}`);
+        throw new Error(tr("Destination file already exists: {0}", dstRel));
       }
       await mkdir(path.dirname(dstAbs), { recursive: true });
       await rename(srcAbs, dstAbs);
@@ -568,7 +569,7 @@ export async function opNoteDelete(
   mutate: MutateWrapper = withLocalFileLock,
 ) {
   if (!params.confirm) {
-    throw new Error("Для удаления передайте confirm=true.");
+    throw new Error(tr("Set confirm=true to delete the note."));
   }
   const v = resolveVault(params.vault, params.cwd);
   const rel = normalizeRelPath(stripAtPrefix(params.path));
@@ -636,7 +637,7 @@ export async function opVaultLs(params: {
     .trim()
     .replace(/^\/+|\/+$/g, "");
   if (cleanFolder.split("/").includes("..")) {
-    throw new Error("'..' в пути folder запрещены");
+    throw new Error(tr("Folder paths cannot contain '..'"));
   }
   return {
     vault: v.alias,
@@ -660,6 +661,7 @@ export async function opVaultStatus(params: {
   const inventory = {
     version: VERSION,
     vaults: Object.values(allVaults),
+    locale,
     workflows: readSettings().workflows,
     obsidian_cli: locateObsidianCli(),
     obsidian_exe: locateObsidianExe(),
@@ -731,7 +733,7 @@ export async function opDaily(
 
   const appendContent = params.content;
   if (!appendContent) {
-    throw new Error("Для action='append' требуется content.");
+    throw new Error(tr("action='append' requires content."));
   }
 
   return await mutate(abs, async () => {

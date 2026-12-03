@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import {
   Plugin,
   Notice,
@@ -43,7 +44,7 @@ class RenderQueue<T> {
     work: (signal: AbortSignal) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<{ value: T; shared: boolean }> {
-    if (this.disposed) throw new PreviewError("CLOSED", "Соединение закрыто.");
+    if (this.disposed) throw new PreviewError("CLOSED", tr("Connection closed."));
     let entry = this.inflight.get(key);
     let shared = true;
     if (!entry) {
@@ -95,10 +96,10 @@ class RenderQueue<T> {
 function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
   if (signal.aborted) {
-    return Promise.reject(new PreviewError("CLOSED", "Запрос отменён."));
+    return Promise.reject(new PreviewError("CLOSED", tr("Request canceled.")));
   }
   return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(new PreviewError("CLOSED", "Запрос отменён."));
+    const onAbort = () => reject(new PreviewError("CLOSED", tr("Request canceled.")));
     signal.addEventListener("abort", onAbort, { once: true });
     promise.then(
       (v) => {
@@ -142,9 +143,9 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
         display = () => {
           this.containerEl.empty();
           new Setting(this.containerEl)
-            .setName("Выполнять DataviewJS в превью")
+            .setName(tr("Run DataviewJS in previews"))
             .setDesc(
-              "Разрешить генерацию DataviewJS-блоков для заметок внутри открытого хранилища при рендере превью.",
+              tr("Allow DataviewJS blocks to run when previewing notes in the open vault."),
             )
             .addToggle((toggle) =>
               toggle
@@ -245,7 +246,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
 
     this.addCommand({
       id: "status",
-      name: "Показать статус соединения",
+      name: tr("Show connection status"),
       callback: () =>
         new Notice(
           `Obsidian Kit Companion · ${this.app.vault.getName()} · :${address.port}`,
@@ -277,7 +278,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
       const body = JSON.stringify(data);
       if (Buffer.byteLength(body) > MAX_RESPONSE_BYTES) {
         return send(413, {
-          error: "Снимок превью превышает 24 МБ.",
+          error: tr("Preview snapshot exceeds 24 MB."),
         });
       }
       res.writeHead(status, {
@@ -300,7 +301,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
       !timingSafeEqual(provided, expected)
     ) {
       req.resume();
-      send(401, { error: "Неавторизованный запрос." });
+      send(401, { error: tr("Unauthorized request.") });
       return;
     }
 
@@ -327,7 +328,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
       !["/render", "/open", "/move"].includes(req.url || "")
     ) {
       req.resume();
-      send(404, { error: "Неизвестный endpoint." });
+      send(404, { error: tr("Unknown endpoint.") });
       return;
     }
 
@@ -336,7 +337,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
     for await (const chunk of req) {
       size += chunk.length;
       if (size > 16384) {
-        send(413, { error: "Слишком большой запрос." });
+        send(413, { error: tr("Request too large.") });
         return;
       }
       chunks.push(chunk);
@@ -346,24 +347,24 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
     try {
       data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     } catch {
-      send(400, { error: "Невалидный JSON." });
+      send(400, { error: tr("Invalid JSON.") });
       return;
     }
     if (!data || typeof data !== "object" || typeof data.path !== "string") {
-      send(400, { error: "Требуется строковое поле path." });
+      send(400, { error: tr("Specify path as a string.") });
       return;
     }
 
     if (req.url === "/move") {
       if (typeof data.destination !== "string" || !data.destination.trim()) {
-        send(400, { error: "Требуется поле destination." });
+        send(400, { error: tr("The destination field is required.") });
         return;
       }
       const srcRel = normalizeRelPath(data.path, "path");
       const dstRel = normalizeRelPath(data.destination, "destination");
       const file = this.app.vault.getAbstractFileByPath(srcRel);
       if (!(file instanceof TFile)) {
-        throw new PreviewError("NOT_FOUND", `Файл не найден в хранилище: ${srcRel}`);
+        throw new PreviewError("NOT_FOUND", tr("File not found in vault: {0}", srcRel));
       }
       if (srcRel === dstRel) {
         send(200, { moved: srcRel, destination: dstRel, linksUpdated: false });
@@ -372,7 +373,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
       const existing = this.app.vault.getAbstractFileByPath(dstRel);
       if (existing && existing !== file) {
         if (!data.allowOverwrite || !(existing instanceof TFile)) {
-          throw new PreviewError("CONFLICT", `Назначение уже занято: ${dstRel}`);
+          throw new PreviewError("CONFLICT", tr("Destination already exists: {0}", dstRel));
         }
         await this.app.vault.trash(existing, false);
       }
@@ -416,7 +417,7 @@ export default class ObsidianKitCompanionPlugin extends Plugin {
 
     if (res.destroyed) return;
     if (this.pending >= 4) {
-      send(429, { error: "Слишком много одновременных рендеров." });
+      send(429, { error: tr("Too many previews are rendering at once.") });
       return;
     }
     this.pending++;

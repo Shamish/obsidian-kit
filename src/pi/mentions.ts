@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import { existsSync } from "node:fs";
 import { stepFence, type FenceState } from "../core/markdown";
 import type {
@@ -85,14 +86,14 @@ export function createObsidianAutocompleteProvider(
       if (!qLow || "active".startsWith(qLow)) {
         items.push({
           value: `@${resolved.aliasForValue}:active`,
-          label: "active (активная заметка Obsidian)",
+          label: tr("active (active Obsidian note)"),
           description: `${resolved.vault.alias}:active`,
         });
       }
       if (!qLow || "daily".startsWith(qLow)) {
         items.push({
           value: `@${resolved.aliasForValue}:daily`,
-          label: "daily (ежедневная заметка на сегодня)",
+          label: tr("daily (today’s daily note)"),
           description: `${resolved.vault.alias}:daily`,
         });
       }
@@ -250,7 +251,7 @@ export async function expandObsidianMentions(
 
     const body =
       resolved.text.length > MAX_MENTION_CHARS
-        ? `${resolved.text.slice(0, MAX_MENTION_CHARS)}\n…[обрезано до ${MAX_MENTION_CHARS} символов]`
+        ? tr("{0}\n…[truncated to {1} characters]", resolved.text.slice(0, MAX_MENTION_CHARS), MAX_MENTION_CHARS)
         : resolved.text;
 
     blocks.push(`--- [${vault.alias}] ${resolved.rel} ---\n${body}`);
@@ -286,7 +287,7 @@ export async function completeObsidianCommandArgs(
           items.push({
             value: v.alias,
             label: `${v.alias} (${v.name})`,
-            description: "хранилище",
+            description: tr("vault"),
           });
         }
       }

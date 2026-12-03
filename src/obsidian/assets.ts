@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 /** Make native image nodes and CSS backgrounds portable, sharing one bounded payload budget. */
 export async function inlineMedia(
   root: HTMLElement,
@@ -30,7 +31,7 @@ export async function inlineMedia(
       if (value) image.src = value;
       else {
         image.removeAttribute("src");
-        warnings.push(`Изображение доступно только в Obsidian: ${image.alt || "вложение"}`);
+        warnings.push(tr("Image available only in Obsidian: {0}", image.alt || tr("attachment")));
       }
     }
     image.removeAttribute("srcset");
@@ -52,7 +53,7 @@ export async function inlineMedia(
       const value = await embed(url);
       parts.push(`url("${value || "data:,"}")`);
       if (!value)
-        warnings.push("Не удалось встроить фоновое изображение; откройте заметку в Obsidian.");
+        warnings.push(tr("Could not embed the background image. Open the note in Obsidian."));
     }
     if (urls.length) {
       parts.push(style.slice(cursor));

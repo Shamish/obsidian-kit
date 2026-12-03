@@ -7369,6 +7369,336 @@ var require_dist2 = __commonJS({
   }
 });
 
+// src/core/config.ts
+import { existsSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+function stateDir() {
+  return process.env.OBSIDIAN_KIT_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), "ObsidianKit");
+}
+function readSettings() {
+  const file2 = path.join(stateDir(), "config.json");
+  if (!existsSync(file2)) return { vaults: {}, workflows: {} };
+  const fail = (field) => {
+    throw new Error("Invalid " + field + " in " + file2);
+  };
+  const object2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const raw = JSON.parse(readFileSync(file2, "utf8").replace(/^\uFEFF/, ""));
+  if (!object2(raw)) fail("settings");
+  const { locale: locale2, vaults = {}, defaultVault: defaultVault2, obsidianDir, companionVaults, workflows = {} } = raw;
+  if (locale2 !== void 0 && !["auto", "en", "ru"].includes(locale2)) fail("locale");
+  if (!object2(vaults) || !object2(workflows)) fail("vaults/workflows");
+  if (companionVaults !== void 0 && (!Array.isArray(companionVaults) || !companionVaults.length || companionVaults.some((alias) => typeof alias !== "string" || !Object.hasOwn(vaults, alias)) || new Set(companionVaults).size !== companionVaults.length)) fail("companionVaults");
+  const paths = /* @__PURE__ */ new Set();
+  for (const [alias, root] of Object.entries(vaults)) {
+    if (!/^[\p{L}\p{M}\p{N}_-]+$/u.test(alias) || alias !== alias.toLowerCase() || alias === "obsidian" || typeof root !== "string" || !path.isAbsolute(root)) {
+      throw new Error("Invalid vault alias or absolute path in " + file2);
+    }
+    const key = process.platform === "win32" ? path.resolve(root).toLowerCase() : path.resolve(root);
+    if (paths.has(key)) fail("duplicate vault path");
+    paths.add(key);
+  }
+  if (defaultVault2 !== void 0 && (typeof defaultVault2 !== "string" || !Object.hasOwn(vaults, defaultVault2))) fail("defaultVault");
+  if (obsidianDir !== void 0 && (typeof obsidianDir !== "string" || !path.isAbsolute(obsidianDir))) fail("obsidianDir");
+  const { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } = workflows;
+  if (styling !== void 0 && !["preserve", "rich"].includes(styling)) fail("styling");
+  if (clippingLanguage !== void 0 && (typeof clippingLanguage !== "string" || !clippingLanguage.trim())) fail("clippingLanguage");
+  if (clippingLayout !== void 0 && !["native", "summary"].includes(clippingLayout)) fail("clippingLayout");
+  if (clippingOutput !== void 0 && !["copy", "replace"].includes(clippingOutput)) fail("clippingOutput");
+  if (autoProfile !== void 0 && typeof autoProfile !== "boolean") fail("autoProfile");
+  return { locale: locale2, vaults, defaultVault: defaultVault2, obsidianDir, companionVaults, workflows: { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } };
+}
+
+// src/i18n/ru.json
+var ru_default = {
+  "CLI command exceeds the safe limit of {0} bytes": "CLI-\u043A\u043E\u043C\u0430\u043D\u0434\u0430 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u044B\u0439 \u043B\u0438\u043C\u0438\u0442 {0} \u0431\u0430\u0439\u0442",
+  "Obsidian.com not found": "Obsidian.com \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D",
+  "Frontmatter must be a valid YAML mapping.": "\u0421\u0432\u043E\u0439\u0441\u0442\u0432\u0430 frontmatter \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u043C YAML-\u0441\u043B\u043E\u0432\u0430\u0440\u0451\u043C.",
+  "Frontmatter key {0} not found": "\u043A\u043B\u044E\u0447 frontmatter {0} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D",
+  "The new frontmatter key cannot be empty": "\u043D\u043E\u0432\u043E\u0435 \u0438\u043C\u044F \u043A\u043B\u044E\u0447\u0430 frontmatter \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C",
+  "Heading target cannot be empty": "target \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430 \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C",
+  "Unsupported targetType: {0}": "\u043D\u0435\u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0439 targetType: {0}",
+  "Use YYYY-MM-DD for dates.": "\u0424\u043E\u0440\u043C\u0430\u0442 \u0434\u0430\u0442\u044B \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C YYYY-MM-DD.",
+  "Invalid date: {0}": "\u041D\u0435\u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0430\u044F \u0434\u0430\u0442\u0430: {0}",
+  "Folder not found: {0}": "\u041F\u0430\u043F\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430: {0}",
+  "format='section' requires section_type and target.": "\u0414\u043B\u044F format='section' \u0442\u0440\u0435\u0431\u0443\u044E\u0442\u0441\u044F section_type \u0438 target.",
+  "Section not found: {0}:{1}": "\u0421\u0435\u043A\u0446\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430: {0}:{1}",
+  "target_type='text' requires a nonempty target.": "\u0414\u043B\u044F target_type='text' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043D\u0435\u043F\u0443\u0441\u0442\u043E\u0439 target.",
+  "The specified text was not found in the note.": "\u0423\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0439 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 target \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435.",
+  "The target occurs more than once. Include more surrounding text.": "\u0424\u0440\u0430\u0433\u043C\u0435\u043D\u0442 target \u0432\u0441\u0442\u0440\u0435\u0447\u0430\u0435\u0442\u0441\u044F \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0440\u0430\u0437; \u0443\u0442\u043E\u0447\u043D\u0438\u0442\u0435 \u043A\u043E\u043D\u0442\u0435\u043A\u0441\u0442.",
+  "File not found: {0}": "\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: {0}",
+  "Destination file already exists: {0}": "\u0424\u0430\u0439\u043B \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442: {0}",
+  "Set confirm=true to delete the note.": "\u0414\u043B\u044F \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F \u043F\u0435\u0440\u0435\u0434\u0430\u0439\u0442\u0435 confirm=true.",
+  "Folder paths cannot contain '..'": "'..' \u0432 \u043F\u0443\u0442\u0438 folder \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u044B",
+  "action='append' requires content.": "\u0414\u043B\u044F action='append' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F content.",
+  "{0}: NUL characters are not allowed in paths": "{0}: \u043D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 \u0441\u0438\u043C\u0432\u043E\u043B NUL \u0432 \u043F\u0443\u0442\u0438",
+  "{0}: empty path": "{0}: \u043F\u0443\u0441\u0442\u043E\u0439 \u043F\u0443\u0442\u044C",
+  "{0}: absolute drive paths are not allowed": "{0}: \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0435 \u043F\u0443\u0442\u0438 \u0441 \u0431\u0443\u043A\u0432\u043E\u0439 \u0434\u0438\u0441\u043A\u0430 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u044B",
+  "{0}: use a vault-relative path without '..'": "{0}: '..' \u0432 \u043F\u0443\u0442\u0438 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u044B \u2014 \u043F\u0443\u0442\u044C \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F \u043E\u0442 \u043A\u043E\u0440\u043D\u044F \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430",
+  "Path {0} is outside the vault": "\u043F\u0443\u0442\u044C {0} \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u044B \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430",
+  "Specify an absolute local file path.": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u043E\u043B\u043D\u044B\u0439 \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u043A \u0444\u0430\u0439\u043B\u0443.",
+  "UNC network paths are not supported.": "\u0421\u0435\u0442\u0435\u0432\u044B\u0435 UNC-\u043F\u0443\u0442\u0438 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F.",
+  "Specify a path with a drive letter.": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u0443\u0442\u044C \u0441 \u0431\u0443\u043A\u0432\u043E\u0439 \u0434\u0438\u0441\u043A\u0430.",
+  "The file was moved or could not be found.": "\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0451\u043D.",
+  "Only Markdown files (.md) are supported.": "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E Markdown-\u0444\u0430\u0439\u043B\u044B (.md).",
+  "The path points to a directory.": "\u0423\u043A\u0430\u0437\u0430\u043D \u043A\u0430\u0442\u0430\u043B\u043E\u0433, \u0430 \u043D\u0435 \u0444\u0430\u0439\u043B.",
+  "This file exceeds 2 MB. Open it in Obsidian.": "\u0424\u0430\u0439\u043B \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 2 \u041C\u0411; \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0435\u0433\u043E \u0432 Obsidian.",
+  "File already exists: {0}": "\u0444\u0430\u0439\u043B \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442: {0}",
+  "Unknown write mode: {0}": "\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C \u0437\u0430\u043F\u0438\u0441\u0438: {0}",
+  "Vault {0} not found. Available vaults: {1}": "\u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 {0} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E; \u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B: {1}",
+  "Invalid regular expression: {0}": "\u043D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u043E\u0435 \u0440\u0435\u0433\u0443\u043B\u044F\u0440\u043D\u043E\u0435 \u0432\u044B\u0440\u0430\u0436\u0435\u043D\u0438\u0435: {0}",
+  "Unsupported JsonLogic operator: {0}": "\u043D\u0435\u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0439 \u043E\u043F\u0435\u0440\u0430\u0442\u043E\u0440 JsonLogic: {0}",
+  "modified_after: invalid date {0}": "modified_after: \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0434\u0430\u0442\u044B {0}",
+  "action='backlinks' requires path": "\u0434\u043B\u044F action='backlinks' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F path",
+  "action='outgoing' requires path": "\u0434\u043B\u044F action='outgoing' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F path",
+  "Image available only in Obsidian: {0}": "\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u0432 Obsidian: {0}",
+  "Could not embed the background image. Open the note in Obsidian.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0432\u0441\u0442\u0440\u043E\u0438\u0442\u044C \u0444\u043E\u043D\u043E\u0432\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435; \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0432 Obsidian.",
+  "Could not verify the Bases card count. Check the full view in Obsidian.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u0432\u0435\u0440\u0438\u0442\u044C \u0447\u0438\u0441\u043B\u043E \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A Bases; \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u043E\u043B\u043D\u044B\u0439 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u0432 Obsidian.",
+  "Exported {0} of {1} Bases cards. Open Obsidian for the full view.": "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 Bases \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u044B \u0447\u0430\u0441\u0442\u0438\u0447\u043D\u043E: {0} \u0438\u0437 {1}. \u041F\u043E\u043B\u043D\u044B\u0439 \u0432\u0438\u0434 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0432 Obsidian.",
+  "Could not uniquely identify \u201C{0}\u201D. Open the view in Obsidian.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0434\u043D\u043E\u0437\u043D\u0430\u0447\u043D\u043E \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B \xAB{0}\xBB; \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0432 Obsidian.",
+  "Connection closed.": "\u0421\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0437\u0430\u043A\u0440\u044B\u0442\u043E.",
+  "Request canceled.": "\u0417\u0430\u043F\u0440\u043E\u0441 \u043E\u0442\u043C\u0435\u043D\u0451\u043D.",
+  "Run DataviewJS in previews": "\u0412\u044B\u043F\u043E\u043B\u043D\u044F\u0442\u044C DataviewJS \u0432 \u043F\u0440\u0435\u0432\u044C\u044E",
+  "Allow DataviewJS blocks to run when previewing notes in the open vault.": "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044C \u0433\u0435\u043D\u0435\u0440\u0430\u0446\u0438\u044E DataviewJS-\u0431\u043B\u043E\u043A\u043E\u0432 \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0432\u043D\u0443\u0442\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u043E\u0433\u043E \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 \u043F\u0440\u0438 \u0440\u0435\u043D\u0434\u0435\u0440\u0435 \u043F\u0440\u0435\u0432\u044C\u044E.",
+  "Show connection status": "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0441\u0442\u0430\u0442\u0443\u0441 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u044F",
+  "Preview snapshot exceeds 24 MB.": "\u0421\u043D\u0438\u043C\u043E\u043A \u043F\u0440\u0435\u0432\u044C\u044E \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 24 \u041C\u0411.",
+  "Unauthorized request.": "\u041D\u0435\u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043D\u044B\u0439 \u0437\u0430\u043F\u0440\u043E\u0441.",
+  "Unknown endpoint.": "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 endpoint.",
+  "Request too large.": "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0437\u0430\u043F\u0440\u043E\u0441.",
+  "Invalid JSON.": "\u041D\u0435\u0432\u0430\u043B\u0438\u0434\u043D\u044B\u0439 JSON.",
+  "Specify path as a string.": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0441\u0442\u0440\u043E\u043A\u043E\u0432\u043E\u0435 \u043F\u043E\u043B\u0435 path.",
+  "The destination field is required.": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u043E\u043B\u0435 destination.",
+  "File not found in vault: {0}": "\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: {0}",
+  "Destination already exists: {0}": "\u041D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u0443\u0436\u0435 \u0437\u0430\u043D\u044F\u0442\u043E: {0}",
+  "Too many previews are rendering at once.": "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u043E\u0434\u043D\u043E\u0432\u0440\u0435\u043C\u0435\u043D\u043D\u044B\u0445 \u0440\u0435\u043D\u0434\u0435\u0440\u043E\u0432.",
+  Properties: "\u0421\u0432\u043E\u0439\u0441\u0442\u0432\u0430",
+  "Obsidian could not open this file. Version 1.14.4 or later is required.": "Obsidian \u043D\u0435 \u0441\u043C\u043E\u0433 \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u044D\u0442\u043E\u0442 \u0444\u0430\u0439\u043B. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0432\u0435\u0440\u0441\u0438\u044F >= 1.14.4.",
+  "Obsidian preview connection closed.": "\u0421\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0430 Obsidian \u0437\u0430\u043A\u0440\u044B\u0442\u043E.",
+  "The file changed while loading. Reloading\u2026": "\u0424\u0430\u0439\u043B \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438; \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0430.",
+  "Invalid frontmatter. CSS classes were not applied.": "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0441\u0432\u043E\u0439\u0441\u0442\u0432 (frontmatter); CSS-\u043A\u043B\u0430\u0441\u0441\u044B \u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u044B.",
+  "Obsidian rendering timed out. Refresh or open the note in Obsidian.": "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u0440\u0435\u043D\u0434\u0435\u0440\u0430 Obsidian; \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0432 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0438.",
+  "Preview closed.": "\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 \u0437\u0430\u043A\u0440\u044B\u0442.",
+  "Some plugin blocks are still updating. Refresh the preview or open the note in Obsidian.": "\u0427\u0430\u0441\u0442\u044C \u0431\u043B\u043E\u043A\u043E\u0432 \u043F\u043B\u0430\u0433\u0438\u043D\u043E\u0432 \u0435\u0449\u0451 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u0435\u0442\u0441\u044F; \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0432 Obsidian.",
+  "Some plugin blocks have not rendered yet.": "\u041D\u0435\u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0431\u043B\u043E\u043A\u0438 \u043F\u043B\u0430\u0433\u0438\u043D\u043E\u0432 \u0435\u0449\u0451 \u043D\u0435 \u043E\u0442\u0440\u0435\u043D\u0434\u0435\u0440\u0438\u043B\u0438\u0441\u044C.",
+  "File \u201C{0}\u201D not found. Check the path or open the source note in Obsidian.": "\u0424\u0430\u0439\u043B \xAB{0}\xBB \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D; \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0443\u0442\u044C \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0438\u0441\u0445\u043E\u0434\u043D\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0432 Obsidian.",
+  "This attachment is only available in Obsidian. Open the source note first.": "\u0412\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u0432 Obsidian; \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0438\u0441\u0445\u043E\u0434\u043D\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443.",
+  "Open in Obsidian: {0}": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 Obsidian: {0}",
+  "Read-only preview. Use Edit or open the note in Obsidian to make changes.": "\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u0447\u0442\u0435\u043D\u0438\u044F; \u0440\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u0443\u0439\u0442\u0435 \u0432 \u0440\u0435\u0436\u0438\u043C\u0435 \xAB\u041F\u0440\u0430\u0432\u043A\u0430\xBB \u0438\u043B\u0438 \u0432 Obsidian.",
+  "This control only works in Obsidian.": "\u042D\u0442\u043E\u0442 \u044D\u043B\u0435\u043C\u0435\u043D\u0442 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0432 Obsidian.",
+  "The file changed while rendering. Reloading\u2026": "\u0424\u0430\u0439\u043B \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0440\u0435\u043D\u0434\u0435\u0440\u0430; \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0430.",
+  "DataviewJS is disabled in previews. Open this block in Obsidian.": "DataviewJS \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0435; \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0431\u043B\u043E\u043A \u0432 Obsidian.",
+  "Inline DataviewJS is disabled in previews.": "\u0412\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0439 DataviewJS \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0435.",
+  "No Obsidian vaults found in obsidian.json.": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 Obsidian \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B \u0432 obsidian.json.",
+  "Section not found \u2014 {0}": "\u0420\u0430\u0437\u0434\u0435\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u2014 {0}",
+  "Opened in Obsidian: {0}": "\u041E\u0442\u043A\u0440\u044B\u0442\u043E \u0432 Obsidian: {0}",
+  "Obsidian Desktop is not running (obsidian://open?vault={0}&file={1})": "Obsidian Desktop \u043D\u0435 \u0437\u0430\u043F\u0443\u0449\u0435\u043D (obsidian://open?vault={0}&file={1})",
+  "no vaults": "\u043D\u0435\u0442 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449",
+  " \xB7 {0} notes, {1} links": " \xB7 {0} \u0437\u0430\u043C\u0435\u0442\u043E\u043A, {1} \u0441\u0441\u044B\u043B\u043E\u043A",
+  "Loading index\u2026": "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0438\u043D\u0434\u0435\u043A\u0441\u0430\u2026",
+  Ready: "\u0413\u043E\u0442\u043E\u0432\u043E",
+  "\u2191\u2193/jk \xB7 PgUp/PgDn \xB7 Enter open \xB7 / search \xB7 Tab vault \xB7 1/2/3 tabs \xB7 i path \xB7 o in Obsidian \xB7 r refresh \xB7 Esc exit": "\u2191\u2193/jk \xB7 PgUp/PgDn \xB7 Enter \u043E\u0442\u043A\u0440\u044B\u0442\u044C \xB7 / \u043F\u043E\u0438\u0441\u043A \xB7 Tab \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \xB7 1/2/3 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 \xB7 i \u043F\u0443\u0442\u044C \xB7 o \u0432 Obsidian \xB7 r \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \xB7 Esc \u0432\u044B\u0445\u043E\u0434",
+  "\u2191\u2193/PgUp/PgDn \xB7 h outline \xB7 b links ({0}) \xB7 i path \xB7 c excerpt \xB7 o in Obsidian \xB7 r refresh \xB7 Esc back": "\u2191\u2193/PgUp/PgDn \xB7 h \u0440\u0430\u0437\u0434\u0435\u043B\u044B \xB7 b \u0441\u0432\u044F\u0437\u0438 ({0}) \xB7 i \u043F\u0443\u0442\u044C \xB7 c \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \xB7 o \u0432 Obsidian \xB7 r \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \xB7 Esc \u043D\u0430\u0437\u0430\u0434",
+  "1:Notes": "1:\u0417\u0430\u043C\u0435\u0442\u043A\u0438",
+  "2:Broken links": "2:\u0411\u0438\u0442\u044B\u0435 \u0441\u0441\u044B\u043B\u043A\u0438",
+  "3:Orphans": "3:\u0421\u0438\u0440\u043E\u0442\u044B",
+  "Search> {0}\u2588": "\u041F\u043E\u0438\u0441\u043A> {0}\u2588",
+  'Filter: "{0}" (/ edit, Esc clear)': '\u0424\u0438\u043B\u044C\u0442\u0440: "{0}" (/ \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u044C, Esc \u0441\u0431\u0440\u043E\u0441)',
+  "Press / to search with FTS5": "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 / \u0434\u043B\u044F \u043C\u0433\u043D\u043E\u0432\u0435\u043D\u043D\u043E\u0433\u043E FTS5-\u043F\u043E\u0438\u0441\u043A\u0430",
+  "  (empty)": "  (\u043F\u0443\u0441\u0442\u043E)",
+  " [Links \u2014 Enter follow, b text]": " [\u0421\u0432\u044F\u0437\u0438 \u2014 Enter \u043F\u0435\u0440\u0435\u0439\u0442\u0438, b \u0442\u0435\u043A\u0441\u0442]",
+  " [Outline \u2014 Enter open, h text]": " [\u0420\u0430\u0437\u0434\u0435\u043B\u044B \u2014 Enter \u043E\u0442\u043A\u0440\u044B\u0442\u044C, h \u0442\u0435\u043A\u0441\u0442]",
+  "YAML: (no frontmatter)": "YAML: (\u043D\u0435\u0442 frontmatter)",
+  "  No headings in this note.": "  \u0412 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043D\u0435\u0442 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u0432.",
+  "  No incoming or outgoing links.": "  \u041D\u0435\u0442 \u0432\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0438 \u0438\u0441\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0441\u0441\u044B\u043B\u043E\u043A.",
+  "\n\u2026[truncated to 18000 characters. Use format='outline'/'section' or a smaller limit]": "\n\u2026[\u043E\u0431\u0440\u0435\u0437\u0430\u043D\u043E \u0434\u043E 18000 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432; \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 format='outline'/'section' \u0438\u043B\u0438 \u043C\u0435\u043D\u044C\u0448\u0438\u0439 limit]",
+  "Running\u2026": "\u0412\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F\u2026",
+  details: "\u043F\u043E\u0434\u0440\u043E\u0431\u043D\u0435\u0435",
+  "note_show_section requires the interactive Pi TUI. Use note_read to read a section.": "note_show_section \u0442\u0440\u0435\u0431\u0443\u0435\u0442 \u0438\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u043E\u0433\u043E TUI Pi. \u0414\u043B\u044F \u0447\u0442\u0435\u043D\u0438\u044F \u0440\u0430\u0437\u0434\u0435\u043B\u0430 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 note_read.",
+  "Could not read the section as Markdown.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0440\u0430\u0437\u0434\u0435\u043B \u043A\u0430\u043A Markdown.",
+  "Section shown in chat \u2014 {0}": "\u0420\u0430\u0437\u0434\u0435\u043B \u043F\u043E\u043A\u0430\u0437\u0430\u043D \u0432 \u0447\u0430\u0442\u0435 \u2014 {0}",
+  "{0}:{1} ({2}, {3} B)": "{0}:{1} ({2}, {3} \u0411)",
+  "Overwrite note?": "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443?",
+  "Vault: {0}\nDestination file already exists: {1}": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: {0}\n\u0424\u0430\u0439\u043B \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442: {1}",
+  "Move canceled by user.": "\u041F\u0435\u0440\u0435\u043C\u0435\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C.",
+  "Delete note?": "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443?",
+  "Vault: {0}\nFile: {1}\nBacklinks: {2}": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: {0}\n\u0424\u0430\u0439\u043B: {1}\n\u0412\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0441\u0441\u044B\u043B\u043E\u043A (backlinks): {2}",
+  "Deletion canceled by user.": "\u0423\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C.",
+  "Deleted: {0}:{1}": "\u0423\u0434\u0430\u043B\u0435\u043D\u043E: {0}:{1}",
+  "{0}: {1} results ({2} shown)": "{0}: \u043D\u0430\u0439\u0434\u0435\u043D\u043E {1} (\u043F\u043E\u043A\u0430\u0437\u0430\u043D\u043E {2})",
+  "{0}: {1} notes, companion={2}": "{0}: {1} \u0437\u0430\u043C\u0435\u0442\u043E\u043A, companion={2}",
+  "Open the Obsidian browser, a note or a section (path.md#Heading)": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0431\u0440\u0430\u0443\u0437\u0435\u0440 Obsidian, \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0438\u043B\u0438 \u0440\u0430\u0437\u0434\u0435\u043B (\u043F\u0443\u0442\u044C.md#\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A)",
+  "The /obsidian command requires the interactive TUI. Use vault_search and note_read instead.": "\u041A\u043E\u043C\u0430\u043D\u0434\u0430 /obsidian \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0432 \u0438\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u043E\u043C TUI-\u0440\u0435\u0436\u0438\u043C\u0435; \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u044B vault_search \u0438 note_read.",
+  "No registered Obsidian vaults.": "\u041D\u0435\u0442 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449 Obsidian.",
+  "Select a vault": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435",
+  "active (active Obsidian note)": "active (\u0430\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 Obsidian)",
+  "daily (today\u2019s daily note)": "daily (\u0435\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F)",
+  "{0}\n\u2026[truncated to {1} characters]": "{0}\n\u2026[\u043E\u0431\u0440\u0435\u0437\u0430\u043D\u043E \u0434\u043E {1} \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432]",
+  vault: "\u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435",
+  "Invalid companion response ({0}).": "\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D\u0430 ({0}).",
+  "Companion error ({0}).": "\u041E\u0448\u0438\u0431\u043A\u0430 \u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D\u0430 ({0}).",
+  "Obsidian did not respond in time.": "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u044F \u043E\u0442\u0432\u0435\u0442\u0430 Obsidian.",
+  "Vault {0} ({1})": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 {0} ({1})",
+  "Index summary, tags and recent notes in {0}": "\u0421\u0432\u043E\u0434\u043A\u0430 \u0438\u043D\u0434\u0435\u043A\u0441\u0430, \u0442\u0435\u0433\u0438 \u0438 \u043D\u0435\u0434\u0430\u0432\u043D\u0438\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 {0}",
+  "[{0}] Active note": "[{0}] \u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430",
+  "Current Obsidian Desktop tab for {0}": "\u0422\u0435\u043A\u0443\u0449\u0430\u044F \u043E\u0442\u043A\u0440\u044B\u0442\u0430\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \u0432 Obsidian Desktop \u0434\u043B\u044F {0}",
+  "> No active note. Obsidian is closed or there is no active tab for {0}.\n": "> \u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0435 \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0430 (Obsidian \u0437\u0430\u043A\u0440\u044B\u0442 \u0438\u043B\u0438 \u0430\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u0434\u043B\u044F \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 {0}).\n",
+  "> Active file not found on disk: {0}\n": "> \u0410\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0444\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u043D\u0430 \u0434\u0438\u0441\u043A\u0435: {0}\n",
+  "[{0}] Daily note": "[{0}] \u0415\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430",
+  "Today\u2019s daily note in {0}": "\u0421\u0435\u0433\u043E\u0434\u043D\u044F\u0448\u043D\u044F\u044F daily note \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 {0}",
+  "> Today\u2019s daily note has not been created yet: {0}\n": "> \u0415\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u0435\u0449\u0451 \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0430: {0}\n",
+  "Overwrite existing note {0}:{1}?": "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 {0}:{1}?",
+  "Confirm overwrite": "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u044C",
+  "Delete note {0}:{1}? Backlinks: {2}{3}.": "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 {0}:{1}? \u0412\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0441\u0441\u044B\u043B\u043E\u043A (backlinks): {2}{3}.",
+  "Confirm deletion": "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435",
+  "This file is outside the configured Obsidian vaults.": "\u0424\u0430\u0439\u043B \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432\u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0445 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449 Obsidian.",
+  "The file was deleted or moved on disk.": "\u0424\u0430\u0439\u043B \u0431\u044B\u043B \u0443\u0434\u0430\u043B\u0451\u043D \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0451\u043D \u043D\u0430 \u0434\u0438\u0441\u043A\u0435.",
+  "The file changed on disk. Refresh before saving.": "\u0424\u0430\u0439\u043B \u0431\u044B\u043B \u0438\u0437\u043C\u0435\u043D\u0451\u043D \u043D\u0430 \u0434\u0438\u0441\u043A\u0435. \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043F\u0435\u0440\u0435\u0434 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u043C.",
+  "The link cache is out of date. Refresh the preview.": "\u041A\u044D\u0448 \u0441\u0441\u044B\u043B\u043E\u043A \u0443\u0441\u0442\u0430\u0440\u0435\u043B; \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440.",
+  "Link not found.": "\u0421\u0441\u044B\u043B\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430.",
+  "Provide path or both renderId and linkId.": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F path \u0438\u043B\u0438 renderId+linkId.",
+  "Rendering: Obsidian Live (companion connected)": "\u0420\u0435\u0436\u0438\u043C \u0440\u0435\u043D\u0434\u0435\u0440\u0430: Obsidian Live (\u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D)",
+  "Rendering: Offline (local Markdown)": "\u0420\u0435\u0436\u0438\u043C \u0440\u0435\u043D\u0434\u0435\u0440\u0430: Offline (\u043B\u043E\u043A\u0430\u043B\u044C\u043D\u044B\u0439 Markdown)",
+  "Could not load the editor module.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043C\u043E\u0434\u0443\u043B\u044C \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430.",
+  "Editor module checksum mismatch.": "\u041A\u043E\u043D\u0442\u0440\u043E\u043B\u044C\u043D\u0430\u044F \u0441\u0443\u043C\u043C\u0430 \u043C\u043E\u0434\u0443\u043B\u044F \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430 \u043D\u0435 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442.",
+  "Could not open the link.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443.",
+  "Could not search for the note.": "\u041E\u0448\u0438\u0431\u043A\u0430 \u043F\u043E\u0438\u0441\u043A\u0430 \u0437\u0430\u043C\u0435\u0442\u043A\u0438.",
+  "Note \u201C{0}\u201D not found in the index.": "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \xAB{0}\xBB \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0432 \u0438\u043D\u0434\u0435\u043A\u0441\u0435.",
+  "Could not render the note.": "\u041E\u0448\u0438\u0431\u043A\u0430 \u0440\u0435\u043D\u0434\u0435\u0440\u0430.",
+  "<p>The host blocked the preview <code>iframe</code>. Switch to Edit or Source.</p>": "<p>\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 \u0432 <code>iframe</code> \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D \u043E\u043A\u0440\u0443\u0436\u0435\u043D\u0438\u0435\u043C; \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u0435\u0441\u044C \u043D\u0430 \xAB\u041F\u0440\u0430\u0432\u043A\u0430\xBB \u0438\u043B\u0438 \xAB\u0418\u0441\u0445\u043E\u0434\u043D\u0438\u043A\xBB.</p>",
+  "The current content security policy blocks nested iframes.": "\u0412\u043B\u043E\u0436\u0435\u043D\u043D\u044B\u0439 iframe \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0432 \u0442\u0435\u043A\u0443\u0449\u0435\u0439 \u043F\u043E\u043B\u0438\u0442\u0438\u043A\u0435 CSP.",
+  "{0} \xB7 {1} ms": "{0} \xB7 {1}\u043C\u0441",
+  "Local rendering (Obsidian closed)": "\u041B\u043E\u043A\u0430\u043B\u044C\u043D\u044B\u0439 \u0440\u0435\u043D\u0434\u0435\u0440 (Obsidian \u0437\u0430\u043A\u0440\u044B\u0442)",
+  "Could not read the source.": "\u041E\u0448\u0438\u0431\u043A\u0430 \u0447\u0442\u0435\u043D\u0438\u044F \u0438\u0441\u0445\u043E\u0434\u043D\u0438\u043A\u0430.",
+  Saved: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E",
+  "Unsaved changes\u2026": "\u0415\u0441\u0442\u044C \u043D\u0435\u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F\u2026",
+  "Loading CodeMirror 6\u2026": "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430 CodeMirror 6\u2026",
+  "Basic editor (CSP)": "\u0411\u0430\u0437\u043E\u0432\u044B\u0439 \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440 (CSP)",
+  "Saving\u2026": "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u2026",
+  "Save failed": "\u041E\u0448\u0438\u0431\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F",
+  "Could not save the note.": "\u041E\u0448\u0438\u0431\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F.",
+  "Could not list vaults.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449.",
+  "Could not initialize vaults: {0}": "\u041E\u0448\u0438\u0431\u043A\u0430 \u0438\u043D\u0438\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u0438 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449: {0}",
+  "No results": "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E",
+  "Could not open the note in Obsidian.": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0432 Obsidian.",
+  "Selection added to model context.": "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \u043A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u043C\u043E\u0434\u0435\u043B\u0438.",
+  "Selection added to chat draft.": "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \u0447\u0435\u0440\u043D\u043E\u0432\u0438\u043A \u0447\u0430\u0442\u0430.",
+  "Could not connect to the host: {0}": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0438\u0442\u044C\u0441\u044F \u043A \u0445\u043E\u0441\u0442\u0443: {0}",
+  "The `{0}` block is shown as source in offline mode.": "\u0411\u043B\u043E\u043A `{0}` \u0432 \u043E\u0444\u043B\u0430\u0439\u043D-\u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u043A\u0430\u0437\u0430\u043D \u043A\u0430\u043A \u0438\u0441\u0445\u043E\u0434\u043D\u0438\u043A.",
+  Source: "\u0418\u0441\u0445\u043E\u0434\u043D\u0438\u043A",
+  Read: "\u0427\u0442\u0435\u043D\u0438\u0435",
+  "line {0}": "\u0441\u0442\u0440\u043E\u043A\u0430 {0}",
+  "lines {0}\u2013{1}": "\u0441\u0442\u0440\u043E\u043A\u0438 {0}\u2013{1}",
+  "section \u201C{0}\u201D": "\u0440\u0430\u0437\u0434\u0435\u043B \xAB{0}\xBB",
+  "Select some text first.": "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u0432\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u0442\u0435\u043A\u0441\u0442\u0430.",
+  "Selection exceeds 32 KB. Select a smaller excerpt.": "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 32 \u041A\u0411; \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u043F\u043E\u043C\u0435\u043D\u044C\u0448\u0435.",
+  "Vault: {0}": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: {0}",
+  "Note: {0}": "\u0417\u0430\u043C\u0435\u0442\u043A\u0430: {0}",
+  "Location: {0}": "\u041F\u043E\u0437\u0438\u0446\u0438\u044F: {0}",
+  "Revision: {0}": "\u0420\u0435\u0432\u0438\u0437\u0438\u044F: {0}",
+  "No vaults": "\u041D\u0435\u0442 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449",
+  "Attachment:": "\u0412\u043B\u043E\u0436\u0435\u043D\u0438\u0435:",
+  attachment: "\u0432\u043B\u043E\u0436\u0435\u043D\u0438\u0435",
+  "Attachment \u2014 ": "\u0412\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u2014 ",
+  Error: "\u041E\u0448\u0438\u0431\u043A\u0430",
+  "Select a vault: ": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: ",
+  "Specify a vault: ": "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435: ",
+  "No registered Obsidian vaults: ": "\u041D\u0435\u0442 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449 Obsidian: ",
+  "Vault\u2026": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435\u2026",
+  Vault: "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435",
+  "Search notes or browse recent notes\u2026": "\u041F\u043E\u0438\u0441\u043A \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0438\u043B\u0438 \u043D\u0435\u0434\u0430\u0432\u043D\u0438\u0435\u2026",
+  Edit: "\u041F\u0440\u0430\u0432\u043A\u0430",
+  "Rendering: Offline": "\u0420\u0435\u0436\u0438\u043C \u0440\u0435\u043D\u0434\u0435\u0440\u0430: Offline",
+  Refresh: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",
+  "Open .md in the Antigravity editor": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C .md \u0432 \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0435 Antigravity",
+  "Open in IDE": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 IDE",
+  "Open in Obsidian": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 Obsidian",
+  "No note selected": "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u0430",
+  "Search above or call": "\u041D\u0430\u0439\u0434\u0438\u0442\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0432 \u0441\u0442\u0440\u043E\u043A\u0435 \u043F\u043E\u0438\u0441\u043A\u0430 \u0432\u044B\u0448\u0435 \u0438\u043B\u0438 \u0432\u044B\u0437\u043E\u0432\u0438\u0442\u0435",
+  "Recent notes": "\u041D\u0435\u0434\u0430\u0432\u043D\u0438\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438",
+  "Note preview": "\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 \u0437\u0430\u043C\u0435\u0442\u043A\u0438",
+  Loaded: "\u0417\u0430\u0433\u0440\u0443\u0436\u0435\u043D\u043E",
+  "Save (Ctrl+S)": "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C (Ctrl+S)",
+  Selection: "\u0424\u0440\u0430\u0433\u043C\u0435\u043D\u0442",
+  "Send to chat": "\u0412 \u0447\u0430\u0442",
+  "Obsidian Viewer": "\u041F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 Obsidian",
+  "Obsidian Vault Summary": "\u0421\u0432\u043E\u0434\u043A\u0430 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 Obsidian",
+  "Active Obsidian Note": "\u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 Obsidian",
+  "Today's Daily Note": "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F",
+  "Obsidian Note": "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 Obsidian",
+  "Read note": "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443",
+  "Write note": "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443",
+  "Patch note": "\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u0437\u0430\u043C\u0435\u0442\u043A\u0438",
+  "Read or edit frontmatter": "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0438\u043B\u0438 \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430",
+  "Move or rename note": "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443",
+  "Delete note": "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443",
+  "Search vault index": "\u041D\u0430\u0439\u0442\u0438 \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435",
+  "Query wikilink graph": "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0433\u0440\u0430\u0444 \u0432\u0438\u043A\u0438-\u0441\u0441\u044B\u043B\u043E\u043A",
+  "List vault directory": "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043F\u0430\u043F\u043A\u0438",
+  "Update vault search profile": "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u043F\u043E\u0438\u0441\u043A\u043E\u0432\u044B\u0439 \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430",
+  "Vault and companion status": "\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 \u0438 \u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D\u0430",
+  "Daily note helper": "\u0415\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430",
+  "UI list vaults": "\u0421\u043F\u0438\u0441\u043E\u043A \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449",
+  "UI quick search": "\u0411\u044B\u0441\u0442\u0440\u044B\u0439 \u043F\u043E\u0438\u0441\u043A",
+  "UI render note": "\u041F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440 \u0437\u0430\u043C\u0435\u0442\u043A\u0438",
+  "UI read raw source": "\u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442",
+  "UI save edited source": "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F",
+  "UI open note in Obsidian": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 Obsidian",
+  "Read Obsidian Note": "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 Obsidian",
+  "Show Obsidian Section in Chat": "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0440\u0430\u0437\u0434\u0435\u043B Obsidian \u0432 \u0447\u0430\u0442\u0435",
+  "Write Obsidian Note": "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 Obsidian",
+  "Patch Obsidian Note": "\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 Obsidian",
+  "Obsidian Note Properties": "\u0421\u0432\u043E\u0439\u0441\u0442\u0432\u0430 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 Obsidian",
+  "Move Obsidian Note": "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 Obsidian",
+  "Delete Obsidian Note": "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 Obsidian",
+  "Search Obsidian Vault": "\u041F\u043E\u0438\u0441\u043A \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 Obsidian",
+  "Obsidian Link Graph": "\u0413\u0440\u0430\u0444 \u0441\u0432\u044F\u0437\u0435\u0439 Obsidian",
+  "List Obsidian Folder": "\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043F\u0430\u043F\u043A\u0438 Obsidian",
+  "Obsidian Vault Status": "\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 Obsidian",
+  "Obsidian Daily Note": "\u0415\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 Obsidian",
+  "Provide a vault and a description or task.": "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0438 \u043E\u043F\u0438\u0441\u0430\u043D\u0438\u0435 \u0438\u043B\u0438 \u0437\u0430\u0434\u0430\u0447\u0443.",
+  "Profile values must contain text.": "\u041F\u043E\u043B\u044F \u043F\u0440\u043E\u0444\u0438\u043B\u044F \u043D\u0435 \u043C\u043E\u0433\u0443\u0442 \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C\u0438.",
+  "Section operations require target_type=heading": "\u0414\u043B\u044F \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0439 \u0441 \u0440\u0430\u0437\u0434\u0435\u043B\u0430\u043C\u0438 \u0443\u043A\u0430\u0436\u0438\u0442\u0435 target_type=heading",
+  "content is required for replace, append and prepend": "\u0414\u043B\u044F replace, append \u0438 prepend \u0443\u043A\u0430\u0436\u0438\u0442\u0435 content",
+  "Descendant heading level exceeds six": "\u0423\u0440\u043E\u0432\u0435\u043D\u044C \u0432\u043B\u043E\u0436\u0435\u043D\u043D\u043E\u0433\u043E \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u0448\u0435\u0441\u0442\u044C",
+  "Swap requires distinct sibling headings": "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u0440\u0430\u0437\u043D\u044B\u0435 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043E\u0434\u043D\u043E\u0433\u043E \u0443\u0440\u043E\u0432\u043D\u044F \u0441 \u043E\u0431\u0449\u0438\u043C \u0440\u043E\u0434\u0438\u0442\u0435\u043B\u0435\u043C",
+  "A section position is required": "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0440\u0430\u0437\u0434\u0435\u043B\u0430",
+  "Heading level exceeds six": "\u0423\u0440\u043E\u0432\u0435\u043D\u044C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u0448\u0435\u0441\u0442\u044C",
+  "A single-line section title is required": "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u043E\u0434\u043D\u043E\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0440\u0430\u0437\u0434\u0435\u043B\u0430",
+  "Body headings must be descendants of the inserted heading": "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u0434\u043E\u043B\u0436\u043D\u044B \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u044C\u0441\u044F \u0432\u043D\u0443\u0442\u0440\u0438 \u0432\u0441\u0442\u0430\u0432\u043B\u044F\u0435\u043C\u043E\u0433\u043E \u0440\u0430\u0437\u0434\u0435\u043B\u0430",
+  "Destination lies inside source section": "\u041D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432\u043D\u0443\u0442\u0440\u0438 \u0438\u0441\u0445\u043E\u0434\u043D\u043E\u0433\u043E \u0440\u0430\u0437\u0434\u0435\u043B\u0430",
+  "content already exists at target": "\u0412 \u044D\u0442\u043E\u043C \u043C\u0435\u0441\u0442\u0435 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \u0442\u0430\u043A\u043E\u0439 \u0442\u0435\u043A\u0441\u0442",
+  'Expected one heading for "{0}", found {1}': "\u0414\u043B\u044F \xAB{0}\xBB \u043E\u0436\u0438\u0434\u0430\u043B\u0441\u044F \u043E\u0434\u0438\u043D \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A, \u043D\u0430\u0439\u0434\u0435\u043D\u043E {1}",
+  "target not found in document: {0}": "\u0426\u0435\u043B\u044C \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0432 \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0435: {0}",
+  "block ^{0} not found": "\u0411\u043B\u043E\u043A ^{0} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D",
+  Offline: "\u041E\u0444\u043B\u0430\u0439\u043D",
+  "Obsidian Kit Viewer": "\u041F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0449\u0438\u043A Obsidian Kit",
+  "Skipped {0}: no .obsidian directory in {1}": "\u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E {0}: \u043D\u0435\u0442 .obsidian \u0432 {1}",
+  "Invalid {0}: {1}": "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 {0}: {1}",
+  "Expected a JSON array in {0}": "\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 {0}: \u043E\u0436\u0438\u0434\u0430\u043B\u0441\u044F JSON-\u043C\u0430\u0441\u0441\u0438\u0432",
+  "Installed and enabled {0} in {1} ({2})": "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D \u0438 \u0432\u043A\u043B\u044E\u0447\u0451\u043D {0} \u0432 {1} ({2})",
+  "Updated {0} in {1} ({2})": "\u041E\u0431\u043D\u043E\u0432\u043B\u0451\u043D {0} \u0432 {1} ({2})",
+  "No vaults found": "\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B",
+  "Usage: install-companion.mjs <vault|--all>": "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0438\u0435: install-companion.mjs <\u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435|--all>",
+  live: "\u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D",
+  offline: "\u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D"
+};
+
+// src/i18n/messages.ts
+function resolveLocale(preference, system = Intl.DateTimeFormat().resolvedOptions().locale) {
+  const tag = preference && preference !== "auto" ? preference : system;
+  return /^ru(?:[-_.]|$)/i.test(tag) ? "ru" : "en";
+}
+function translate(locale2, key, ...values) {
+  const message = locale2 === "ru" ? ru_default[key] : key;
+  return message.replace(/\{(\d+)\}/g, (_, index) => String(values[Number(index)]));
+}
+
+// src/core/i18n.ts
+var locale = resolveLocale(process.env.OBSIDIAN_KIT_LOCALE || readSettings().locale);
+function tr(key, ...values) {
+  return translate(locale, key, ...values);
+}
+
 // src/server/service.ts
 import { createHash as createHash2, randomUUID } from "node:crypto";
 import { existsSync as existsSync5, readFileSync as readFileSync4 } from "node:fs";
@@ -12808,7 +13138,7 @@ __export(locales_exports, {
   pt: () => pt_default,
   ptBR: () => pt_BR_default,
   ro: () => ro_default,
-  ru: () => ru_default,
+  ru: () => ru_default2,
   sk: () => sk_default,
   sl: () => sl_default,
   sv: () => sv_default,
@@ -18600,7 +18930,7 @@ var error46 = () => {
     }
   };
 };
-function ru_default() {
+function ru_default2() {
   return {
     localeError: error46()
   };
@@ -42771,47 +43101,6 @@ import path7 from "node:path";
 // src/core/cli.ts
 import { execFile } from "node:child_process";
 import { existsSync as existsSync2 } from "node:fs";
-
-// src/core/config.ts
-import { existsSync, readFileSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
-function stateDir() {
-  return process.env.OBSIDIAN_KIT_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), "ObsidianKit");
-}
-function readSettings() {
-  const file2 = path.join(stateDir(), "config.json");
-  if (!existsSync(file2)) return { vaults: {}, workflows: {} };
-  const fail = (field) => {
-    throw new Error("Invalid " + field + " in " + file2);
-  };
-  const object2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-  const raw = JSON.parse(readFileSync(file2, "utf8").replace(/^\uFEFF/, ""));
-  if (!object2(raw)) fail("settings");
-  const { vaults = {}, defaultVault: defaultVault2, obsidianDir, companionVaults, workflows = {} } = raw;
-  if (!object2(vaults) || !object2(workflows)) fail("vaults/workflows");
-  if (companionVaults !== void 0 && (!Array.isArray(companionVaults) || !companionVaults.length || companionVaults.some((alias) => typeof alias !== "string" || !Object.hasOwn(vaults, alias)) || new Set(companionVaults).size !== companionVaults.length)) fail("companionVaults");
-  const paths = /* @__PURE__ */ new Set();
-  for (const [alias, root] of Object.entries(vaults)) {
-    if (!/^[\p{L}\p{M}\p{N}_-]+$/u.test(alias) || alias !== alias.toLowerCase() || alias === "obsidian" || typeof root !== "string" || !path.isAbsolute(root)) {
-      throw new Error("Invalid vault alias or absolute path in " + file2);
-    }
-    const key = process.platform === "win32" ? path.resolve(root).toLowerCase() : path.resolve(root);
-    if (paths.has(key)) fail("duplicate vault path");
-    paths.add(key);
-  }
-  if (defaultVault2 !== void 0 && (typeof defaultVault2 !== "string" || !Object.hasOwn(vaults, defaultVault2))) fail("defaultVault");
-  if (obsidianDir !== void 0 && (typeof obsidianDir !== "string" || !path.isAbsolute(obsidianDir))) fail("obsidianDir");
-  const { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } = workflows;
-  if (styling !== void 0 && !["preserve", "rich"].includes(styling)) fail("styling");
-  if (clippingLanguage !== void 0 && (typeof clippingLanguage !== "string" || !clippingLanguage.trim())) fail("clippingLanguage");
-  if (clippingLayout !== void 0 && !["native", "summary"].includes(clippingLayout)) fail("clippingLayout");
-  if (clippingOutput !== void 0 && !["copy", "replace"].includes(clippingOutput)) fail("clippingOutput");
-  if (autoProfile !== void 0 && typeof autoProfile !== "boolean") fail("autoProfile");
-  return { vaults, defaultVault: defaultVault2, obsidianDir, companionVaults, workflows: { styling, clippingLanguage, clippingLayout, clippingOutput, autoProfile } };
-}
-
-// src/core/cli.ts
 import os2 from "node:os";
 import path2 from "node:path";
 import { promisify } from "node:util";
@@ -42930,16 +43219,16 @@ function ensureExt(rel) {
 }
 function normalizeRelPath(raw, label = "path") {
   if ((raw || "").includes("\0")) {
-    throw new Error(`${label}: \u043D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 \u0441\u0438\u043C\u0432\u043E\u043B NUL \u0432 \u043F\u0443\u0442\u0438`);
+    throw new Error(tr("{0}: NUL characters are not allowed in paths", label));
   }
   const cleaned = (raw || "").replaceAll("\\", "/").trim().replace(/^\/+|\/+$/g, "");
-  if (!cleaned) throw new Error(`${label}: \u043F\u0443\u0441\u0442\u043E\u0439 \u043F\u0443\u0442\u044C`);
+  if (!cleaned) throw new Error(tr("{0}: empty path", label));
   if (/^[a-z]:/i.test(cleaned)) {
-    throw new Error(`${label}: \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0435 \u043F\u0443\u0442\u0438 \u0441 \u0431\u0443\u043A\u0432\u043E\u0439 \u0434\u0438\u0441\u043A\u0430 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u044B`);
+    throw new Error(tr("{0}: absolute drive paths are not allowed", label));
   }
   const parts = cleaned.split("/");
   if (parts.some((p) => p === "..")) {
-    throw new Error(`${label}: '..' \u0432 \u043F\u0443\u0442\u0438 \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u044B \u2014 \u043F\u0443\u0442\u044C \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F \u043E\u0442 \u043A\u043E\u0440\u043D\u044F \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430`);
+    throw new Error(tr("{0}: use a vault-relative path without '..'", label));
   }
   return ensureExt(parts.filter((p) => p !== "." && p !== "").join("/"));
 }
@@ -42960,7 +43249,7 @@ function vaultFile(vaultRoot, relPath) {
   const root = path3.resolve(vaultRoot);
   const target = path3.resolve(root, cleaned);
   if (!within(root, target)) {
-    throw new Error(`\u043F\u0443\u0442\u044C ${JSON.stringify(relPath)} \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u044B \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430`);
+    throw new Error(tr("Path {0} is outside the vault", JSON.stringify(relPath)));
   }
   return target;
 }
@@ -42969,27 +43258,27 @@ async function markdownPath(input2) {
     input2 = input2.slice(1);
   }
   if (typeof input2 !== "string" || input2.includes("\0") || !path3.isAbsolute(input2)) {
-    throw new PreviewError("INVALID_PATH", "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u043E\u043B\u043D\u044B\u0439 \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u043A \u0444\u0430\u0439\u043B\u0443.");
+    throw new PreviewError("INVALID_PATH", tr("Specify an absolute local file path."));
   }
   if (input2.startsWith("\\\\") || input2.startsWith("//")) {
-    throw new PreviewError("REMOTE_PATH", "\u0421\u0435\u0442\u0435\u0432\u044B\u0435 UNC-\u043F\u0443\u0442\u0438 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F.");
+    throw new PreviewError("REMOTE_PATH", tr("UNC network paths are not supported."));
   }
   if (process.platform === "win32" && !/^[a-z]:[\\/]/i.test(input2)) {
-    throw new PreviewError("INVALID_PATH", "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043F\u0443\u0442\u044C \u0441 \u0431\u0443\u043A\u0432\u043E\u0439 \u0434\u0438\u0441\u043A\u0430.");
+    throw new PreviewError("INVALID_PATH", tr("Specify a path with a drive letter."));
   }
   let resolved;
   try {
     resolved = await realpath(input2);
   } catch {
-    throw new PreviewError("NOT_FOUND", "\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0451\u043D.");
+    throw new PreviewError("NOT_FOUND", tr("The file was moved or could not be found."));
   }
   if (path3.extname(resolved).toLowerCase() !== ".md") {
-    throw new PreviewError("FILE_TYPE", "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E Markdown-\u0444\u0430\u0439\u043B\u044B (.md).");
+    throw new PreviewError("FILE_TYPE", tr("Only Markdown files (.md) are supported."));
   }
   const info = await stat(resolved);
-  if (!info.isFile()) throw new PreviewError("FILE_TYPE", "\u0423\u043A\u0430\u0437\u0430\u043D \u043A\u0430\u0442\u0430\u043B\u043E\u0433, \u0430 \u043D\u0435 \u0444\u0430\u0439\u043B.");
+  if (!info.isFile()) throw new PreviewError("FILE_TYPE", tr("The path points to a directory."));
   if (info.size > MAX_MARKDOWN_BYTES) {
-    throw new PreviewError("TOO_LARGE", "\u0424\u0430\u0439\u043B \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 2 \u041C\u0411; \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0435\u0433\u043E \u0432 Obsidian.");
+    throw new PreviewError("TOO_LARGE", tr("This file exceeds 2 MB. Open it in Obsidian."));
   }
   return resolved;
 }
@@ -43024,7 +43313,7 @@ async function writeTextPreservingNewline(absPath, content, mode) {
       return;
     } catch (err) {
       if (err?.code === "EEXIST") {
-        throw new Error(`\u0444\u0430\u0439\u043B \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442: ${absPath}`);
+        throw new Error(tr("File already exists: {0}", absPath));
       }
       throw err;
     }
@@ -43048,7 +43337,7 @@ async function writeTextPreservingNewline(absPath, content, mode) {
     await appendFile(absPath, separator + toNewline(content, nl), "utf8");
     return;
   }
-  throw new Error(`\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C \u0437\u0430\u043F\u0438\u0441\u0438: ${mode}`);
+  throw new Error(tr("Unknown write mode: {0}", mode));
 }
 
 // src/core/markdown.ts
@@ -43137,7 +43426,7 @@ function updateFrontmatterProps(text, ops) {
   const contents = doc.contents;
   const empty = contents === null || (0, import_yaml.isScalar)(contents) && contents.value === null;
   if (doc.errors.length > 0 || !empty && !(0, import_yaml.isMap)(contents)) {
-    throw new Error("\u0421\u0432\u043E\u0439\u0441\u0442\u0432\u0430 frontmatter \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u043C YAML-\u0441\u043B\u043E\u0432\u0430\u0440\u0451\u043C.");
+    throw new Error(tr("Frontmatter must be a valid YAML mapping."));
   }
   if (empty) doc.contents = null;
   const removed = [];
@@ -43394,7 +43683,7 @@ function patchSection(text, operation, args) {
   function resolve(target2) {
     const path8 = parseHeadingTarget(target2 ?? "");
     const matches = sections.filter((section) => matchesHeading(section, path8));
-    if (matches.length !== 1) throw new Error(`Expected one heading for "${target2 ?? ""}", found ${matches.length}`);
+    if (matches.length !== 1) throw new Error(tr('Expected one heading for "{0}", found {1}', target2 ?? "", matches.length));
     return matches[0];
   }
   const target = resolve(args.target);
@@ -43408,7 +43697,7 @@ function patchSection(text, operation, args) {
     if (!delta) return chunk2;
     const descendants = sections.filter((s) => s.markerStart >= section.markerStart && s.markerStart < section.contentEnd);
     for (const s of descendants.reverse()) {
-      if (s.level + delta > 6) throw new Error("Descendant heading level exceeds six");
+      if (s.level + delta > 6) throw new Error(tr("Descendant heading level exceeds six"));
       const i = s.markerStart - section.markerStart;
       chunk2 = chunk2.slice(0, i) + "#".repeat(s.level + delta) + chunk2.slice(i + s.level);
     }
@@ -43417,28 +43706,28 @@ function patchSection(text, operation, args) {
   if (operation === "swap_sections") {
     const other = resolve(args.other);
     if (target === other || target.parent !== other.parent) {
-      throw new Error("Swap requires distinct sibling headings");
+      throw new Error(tr("Swap requires distinct sibling headings"));
     }
     const [a, b] = target.markerStart < other.markerStart ? [target, other] : [other, target];
     return text.slice(0, a.markerStart) + atLevel(b, a.level) + text.slice(end(a), b.markerStart) + atLevel(a, b.level) + text.slice(end(b));
   }
   const anchor2 = operation === "move_section" ? resolve(args.destination) : target;
   const pos = args.position;
-  if (!pos || !sectionPositions.includes(pos)) throw new Error("A section position is required");
+  if (!pos || !sectionPositions.includes(pos)) throw new Error(tr("A section position is required"));
   const child = pos === "first_child" || pos === "last_child";
   const children = child ? sections.filter((s) => s.parent === anchor2) : [];
   const neighbor = pos === "first_child" ? children[0] : children.at(-1);
   const level = child ? neighbor?.level ?? anchor2.level + 1 : anchor2.level;
   let offset = pos === "before" ? anchor2.markerStart : pos === "first_child" && neighbor ? neighbor.markerStart : anchor2.contentEnd;
   let chunk;
-  if (level > 6) throw new Error("Heading level exceeds six");
+  if (level > 6) throw new Error(tr("Heading level exceeds six"));
   if (operation === "insert_section") {
-    if (!args.title?.trim() || /[\r\n]/.test(args.title)) throw new Error("A single-line section title is required");
+    if (!args.title?.trim() || /[\r\n]/.test(args.title)) throw new Error(tr("A single-line section title is required"));
     chunk = "#".repeat(level) + " " + args.title.trim();
     if (args.content) chunk += nl + toNewline(args.content, nl);
-    if (sectionsOf(chunk).slice(1).some((s) => s.level <= level)) throw new Error("Body headings must be descendants of the inserted heading");
+    if (sectionsOf(chunk).slice(1).some((s) => s.level <= level)) throw new Error(tr("Body headings must be descendants of the inserted heading"));
   } else {
-    if (anchor2.markerStart >= target.markerStart && anchor2.markerStart < target.contentEnd) throw new Error("Destination lies inside source section");
+    if (anchor2.markerStart >= target.markerStart && anchor2.markerStart < target.contentEnd) throw new Error(tr("Destination lies inside source section"));
     if ((offset === target.markerStart || offset === target.contentEnd) && level === target.level) return text;
     chunk = atLevel(target, level);
     if (offset >= target.contentEnd) offset -= target.contentEnd - target.markerStart;
@@ -43517,11 +43806,11 @@ function patchMarkdown(text, opts) {
     const parsed = parseFrontmatter(text);
     const exists = Object.prototype.hasOwnProperty.call(parsed.frontmatter, opts.target);
     if (scope === "marker") {
-      if (!exists) throw new Error(`\u043A\u043B\u044E\u0447 frontmatter ${JSON.stringify(opts.target)} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D`);
+      if (!exists) throw new Error(tr("Frontmatter key {0} not found", JSON.stringify(opts.target)));
       const oldVal = parsed.frontmatter[opts.target];
       const newKey = String(val).trim();
       if (!newKey) {
-        throw new Error("\u043D\u043E\u0432\u043E\u0435 \u0438\u043C\u044F \u043A\u043B\u044E\u0447\u0430 frontmatter \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C");
+        throw new Error(tr("The new frontmatter key cannot be empty"));
       }
       return updateFrontmatterProps(text, {
         remove: [opts.target],
@@ -43529,7 +43818,7 @@ function patchMarkdown(text, opts) {
       }).text;
     }
     if (!exists && !opts.createTargetIfMissing) {
-      throw new Error(`\u043A\u043B\u044E\u0447 frontmatter ${JSON.stringify(opts.target)} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D`);
+      throw new Error(tr("Frontmatter key {0} not found", JSON.stringify(opts.target)));
     }
     const current = parsed.frontmatter[opts.target];
     let nextVal = val;
@@ -43537,18 +43826,18 @@ function patchMarkdown(text, opts) {
       if (Array.isArray(current)) {
         const items = Array.isArray(val) ? val : [val];
         if (opts.rejectIfContentPreexists && items.some((x) => current.includes(x))) {
-          throw new Error("content already exists at target");
+          throw new Error(tr("content already exists at target"));
         }
         nextVal = opts.operation === "prepend" ? [...items, ...current] : [...current, ...items];
       } else if (typeof current === "string") {
         const str = String(val);
         if (opts.rejectIfContentPreexists && current.includes(str)) {
-          throw new Error("content already exists at target");
+          throw new Error(tr("content already exists at target"));
         }
         nextVal = opts.operation === "prepend" ? str + current : current + str;
       }
     } else if (opts.rejectIfContentPreexists && exists && JSON.stringify(current) === JSON.stringify(val)) {
-      throw new Error("content already exists at target");
+      throw new Error(tr("content already exists at target"));
     }
     return updateFrontmatterProps(text, { set: { [opts.target]: nextVal } }).text;
   }
@@ -43556,11 +43845,11 @@ function patchMarkdown(text, opts) {
     let range = findHeadingRange(text, opts.target);
     if (!range) {
       if (!opts.createTargetIfMissing) {
-        throw new Error(`target not found in document: ${opts.target}`);
+        throw new Error(tr("target not found in document: {0}", opts.target));
       }
       const parts = parseHeadingTarget(opts.target);
       if (!parts.length) {
-        throw new Error("target \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430 \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C");
+        throw new Error(tr("Heading target cannot be empty"));
       }
       const leaf = parts[parts.length - 1];
       const level = Math.min(6, Math.max(1, parts.length));
@@ -43578,7 +43867,7 @@ function patchMarkdown(text, opts) {
     const end = range.contentEnd;
     const current = text.slice(start, end);
     if (opts.rejectIfContentPreexists && payload.trim() && current.includes(payload.trim())) {
-      throw new Error("content already exists at target");
+      throw new Error(tr("content already exists at target"));
     }
     let replacement;
     if (opts.operation === "replace") {
@@ -43602,7 +43891,7 @@ function patchMarkdown(text, opts) {
   }
   if (opts.targetType === "block") {
     const range = findBlockRange(text, opts.target);
-    if (!range) throw new Error(`block ^${opts.target.replace(/^\^/, "")} not found`);
+    if (!range) throw new Error(tr("block ^{0} not found", opts.target.replace(/^\^/, "")));
     const payload = toNewline(opts.content, nl);
     if (scope === "marker") {
       const cleanId = payload.trim().replace(/^\^/, "");
@@ -43610,7 +43899,7 @@ function patchMarkdown(text, opts) {
     }
     const current = text.slice(range.start, range.end);
     if (opts.rejectIfContentPreexists && payload.trim() && current.includes(payload.trim())) {
-      throw new Error("content already exists at target");
+      throw new Error(tr("content already exists at target"));
     }
     const id = text.slice(range.idStart, range.idEnd);
     let replacement;
@@ -43631,7 +43920,7 @@ function patchMarkdown(text, opts) {
     }
     return text.slice(0, range.start) + replacement + text.slice(range.end);
   }
-  throw new Error(`\u043D\u0435\u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0439 targetType: ${opts.targetType}`);
+  throw new Error(tr("Unsupported targetType: {0}", opts.targetType));
 }
 
 // src/core/uris.ts
@@ -43735,9 +44024,9 @@ function openProfiles(file2) {
 function setVaultProfile(params) {
   const { vault, description, task } = params;
   if (!vault.trim() || description === void 0 && task === void 0) {
-    throw new Error("Provide a vault and a description or task.");
+    throw new Error(tr("Provide a vault and a description or task."));
   }
-  if (description?.trim() === "" || task?.trim() === "") throw new Error("Profile values must contain text.");
+  if (description?.trim() === "" || task?.trim() === "") throw new Error(tr("Profile values must contain text."));
   const target = resolveVault(vault);
   mkdirSync(stateDir(), { recursive: true });
   const db = openProfiles(path4.join(stateDir(), "vault-profiles.sqlite"));
@@ -43802,11 +44091,11 @@ function defaultVault(cwd = process.cwd()) {
 function resolveVault(vault, cwd = process.cwd()) {
   const vaults = listVaults();
   const entries = Object.values(vaults);
-  if (!entries.length) throw new Error("No registered Obsidian vaults: " + obsidianRegistryPath());
+  if (!entries.length) throw new Error(tr("No registered Obsidian vaults: ") + obsidianRegistryPath());
   if (!vault?.trim()) {
     const selected = defaultVault(cwd);
     if (selected) return selected;
-    throw new Error("Specify a vault: " + Object.keys(vaults).join(", "));
+    throw new Error(tr("Specify a vault: ") + Object.keys(vaults).join(", "));
   }
   const key = vault.trim();
   const named = vaultByToken(key);
@@ -43816,7 +44105,7 @@ function resolveVault(vault, cwd = process.cwd()) {
     if (byPath) return byPath;
   }
   const known = entries.map((v) => `${v.alias} (${v.name})`).join(", ");
-  throw new Error(`\u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 ${JSON.stringify(vault)} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E; \u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B: ${known}`);
+  throw new Error(tr("Vault {0} not found. Available vaults: {1}", JSON.stringify(vault), known));
 }
 
 // src/index/store.ts
@@ -43974,7 +44263,7 @@ function evalJsonLogic(rule, data) {
         return new RegExp(pattern, flags).test(target);
       } catch (err) {
         throw new Error(
-          `\u043D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u043E\u0435 \u0440\u0435\u0433\u0443\u043B\u044F\u0440\u043D\u043E\u0435 \u0432\u044B\u0440\u0430\u0436\u0435\u043D\u0438\u0435: ${err instanceof Error ? err.message : String(err)}`
+          tr("Invalid regular expression: {0}", err instanceof Error ? err.message : String(err))
         );
       }
     }
@@ -43990,7 +44279,7 @@ function evalJsonLogic(rule, data) {
     case "cat":
       return args.map((a) => String(evalJsonLogic(a, data) ?? "")).join("");
     default:
-      throw new Error(`\u043D\u0435\u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0439 \u043E\u043F\u0435\u0440\u0430\u0442\u043E\u0440 JsonLogic: ${op}`);
+      throw new Error(tr("Unsupported JsonLogic operator: {0}", op));
   }
 }
 
@@ -44478,7 +44767,7 @@ function parseEpochMs(val) {
     return Math.abs(num) < 1e11 ? Math.trunc(num * 1e3) : Math.trunc(num);
   }
   const ts = Date.parse(s);
-  if (Number.isNaN(ts)) throw new Error(`modified_after: \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0434\u0430\u0442\u044B ${JSON.stringify(val)}`);
+  if (Number.isNaN(ts)) throw new Error(tr("modified_after: invalid date {0}", JSON.stringify(val)));
   return ts;
 }
 function buildFtsQuery(raw) {
@@ -44699,7 +44988,7 @@ async function queryGraph(vault, opts) {
   const limit = Math.max(1, Math.min(500, opts.limit || 100));
   switch (opts.action) {
     case "backlinks": {
-      if (!opts.path) throw new Error("\u0434\u043B\u044F action='backlinks' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F path");
+      if (!opts.path) throw new Error(tr("action='backlinks' requires path"));
       const rows = db.prepare(
         "SELECT src_path, raw_target, anchor, is_embed FROM links WHERE resolved_path = ? AND src_path != ? ORDER BY src_path"
       ).all(opts.path, opts.path);
@@ -44715,7 +45004,7 @@ async function queryGraph(vault, opts) {
       };
     }
     case "outgoing": {
-      if (!opts.path) throw new Error("\u0434\u043B\u044F action='outgoing' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F path");
+      if (!opts.path) throw new Error(tr("action='outgoing' requires path"));
       const rows = db.prepare(
         "SELECT raw_target, anchor, is_embed, resolved_path FROM links WHERE src_path = ? ORDER BY rowid"
       ).all(opts.path);
@@ -44882,14 +45171,14 @@ async function companionRequest(connection, endpoint, payload, signal) {
   } catch {
     throw new PreviewError(
       "OBSIDIAN_UNAVAILABLE",
-      `\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D\u0430 (${response.status}).`
+      tr("Invalid companion response ({0}).", response.status)
     );
   }
   if (!response.ok) {
     const err = data;
     throw new PreviewError(
       err.code || "OBSIDIAN_ERROR",
-      err.error || err.message || `\u041E\u0448\u0438\u0431\u043A\u0430 \u043A\u043E\u043C\u043F\u0430\u043D\u044C\u043E\u043D\u0430 (${response.status}).`
+      err.error || err.message || tr("Companion error ({0}).", response.status)
     );
   }
   return data;
@@ -45017,12 +45306,12 @@ var SKIP_LS_DIRS = /* @__PURE__ */ new Set([
 function formatDateYmd(input2) {
   if (input2) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input2)) {
-      throw new Error("\u0424\u043E\u0440\u043C\u0430\u0442 \u0434\u0430\u0442\u044B \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C YYYY-MM-DD.");
+      throw new Error(tr("Use YYYY-MM-DD for dates."));
     }
     const [y2, m2, d2] = input2.split("-").map(Number);
     const dt = new Date(Date.UTC(y2, m2 - 1, d2));
     if (dt.getUTCFullYear() !== y2 || dt.getUTCMonth() + 1 !== m2 || dt.getUTCDate() !== d2) {
-      throw new Error(`\u041D\u0435\u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0430\u044F \u0434\u0430\u0442\u0430: ${input2}`);
+      throw new Error(tr("Invalid date: {0}", input2));
     }
     return input2;
   }
@@ -45076,7 +45365,7 @@ function resolveDailyNoteRel(vault, ymd) {
 function listFolderEntries(vaultRoot, folder, recursive2, ext, limit) {
   const startAbs = folder ? vaultFile(vaultRoot, folder) : path7.resolve(vaultRoot);
   if (!existsSync4(startAbs)) {
-    throw new Error(`\u041F\u0430\u043F\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430: ${folder || "/"}`);
+    throw new Error(tr("Folder not found: {0}", folder || "/"));
   }
   const wantedExt = ext ? ext.replace(/^\./, "").toLowerCase() : null;
   const dirs = [];
@@ -45173,11 +45462,11 @@ async function opNoteRead(params) {
     };
   }
   if (!params.section_type || !params.target) {
-    throw new Error("\u0414\u043B\u044F format='section' \u0442\u0440\u0435\u0431\u0443\u044E\u0442\u0441\u044F section_type \u0438 target.");
+    throw new Error(tr("format='section' requires section_type and target."));
   }
   const value = sliceSection(text, params.section_type, params.target);
   if (value === null) {
-    throw new Error(`\u0421\u0435\u043A\u0446\u0438\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430: ${params.section_type}:${params.target}`);
+    throw new Error(tr("Section not found: {0}:{1}", params.section_type, params.target));
   }
   return {
     vault: v.alias,
@@ -45215,25 +45504,25 @@ async function opNotePatch(params, mutate = withLocalFileLock) {
     const before = await readTextExact(abs);
     let after;
     if (params.operation === "insert_section" || params.operation === "move_section" || params.operation === "swap_sections") {
-      if (params.target_type !== "heading") throw new Error("Section operations require target_type=heading");
+      if (params.target_type !== "heading") throw new Error(tr("Section operations require target_type=heading"));
       after = patchSection(before, params.operation, params);
     } else if (typeof params.content !== "string") {
-      throw new Error("content is required for replace, append and prepend");
+      throw new Error(tr("content is required for replace, append and prepend"));
     } else if (params.target_type === "text") {
       if (!params.target) {
-        throw new Error("\u0414\u043B\u044F target_type='text' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u043D\u0435\u043F\u0443\u0441\u0442\u043E\u0439 target.");
+        throw new Error(tr("target_type='text' requires a nonempty target."));
       }
       const escaped = params.target.replace(/[.*+?^{}()$|[\]\\]/g, "\\$&").replace(/\r\n|\n/g, "(?:\\r\\n|(?<!\\r)\\n)");
       const pattern = new RegExp(escaped, "g");
       const match = pattern.exec(before);
       if (!match) {
-        throw new Error("\u0423\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0439 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 target \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435.");
+        throw new Error(tr("The specified text was not found in the note."));
       }
       const firstIdx = match.index;
       const endIdx = firstIdx + match[0].length;
       pattern.lastIndex = firstIdx + 1;
       if (pattern.test(before)) {
-        throw new Error("\u0424\u0440\u0430\u0433\u043C\u0435\u043D\u0442 target \u0432\u0441\u0442\u0440\u0435\u0447\u0430\u0435\u0442\u0441\u044F \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0440\u0430\u0437; \u0443\u0442\u043E\u0447\u043D\u0438\u0442\u0435 \u043A\u043E\u043D\u0442\u0435\u043A\u0441\u0442.");
+        throw new Error(tr("The target occurs more than once. Include more surrounding text."));
       }
       const nl = dominantNewline(before);
       const payload = toNewline(params.content, nl);
@@ -45311,7 +45600,7 @@ async function opNoteMove(params, mutate = withLocalFileLock) {
   const allowOverwrite = Boolean(params.allow_overwrite);
   if (srcRel === dstRel) {
     return await mutate(srcAbs, async () => {
-      if (!existsSync4(srcAbs)) throw new Error(`\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${srcRel}`);
+      if (!existsSync4(srcAbs)) throw new Error(tr("File not found: {0}", srcRel));
       return {
         vault: v.alias,
         moved: srcRel,
@@ -45333,9 +45622,9 @@ async function opNoteMove(params, mutate = withLocalFileLock) {
       return null;
     });
     if (!companionResult) {
-      if (!existsSync4(srcAbs)) throw new Error(`\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${srcRel}`);
+      if (!existsSync4(srcAbs)) throw new Error(tr("File not found: {0}", srcRel));
       if (!samePath(srcAbs, dstAbs) && existsSync4(dstAbs) && !allowOverwrite) {
-        throw new Error(`\u0424\u0430\u0439\u043B \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442: ${dstRel}`);
+        throw new Error(tr("Destination file already exists: {0}", dstRel));
       }
       await mkdir2(path7.dirname(dstAbs), { recursive: true });
       await rename(srcAbs, dstAbs);
@@ -45356,7 +45645,7 @@ async function opNoteMove(params, mutate = withLocalFileLock) {
 }
 async function opNoteDelete(params, mutate = withLocalFileLock) {
   if (!params.confirm) {
-    throw new Error("\u0414\u043B\u044F \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F \u043F\u0435\u0440\u0435\u0434\u0430\u0439\u0442\u0435 confirm=true.");
+    throw new Error(tr("Set confirm=true to delete the note."));
   }
   const v = resolveVault(params.vault, params.cwd);
   const rel = normalizeRelPath(stripAtPrefix(params.path));
@@ -45400,7 +45689,7 @@ async function opVaultLs(params) {
   const v = resolveVault(params.vault, params.cwd);
   const cleanFolder = stripAtPrefix(params.folder || "").replaceAll("\\", "/").trim().replace(/^\/+|\/+$/g, "");
   if (cleanFolder.split("/").includes("..")) {
-    throw new Error("'..' \u0432 \u043F\u0443\u0442\u0438 folder \u0437\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u044B");
+    throw new Error(tr("Folder paths cannot contain '..'"));
   }
   return {
     vault: v.alias,
@@ -45419,6 +45708,7 @@ async function opVaultStatus(params) {
   const inventory = {
     version: VERSION,
     vaults: Object.values(allVaults),
+    locale,
     workflows: readSettings().workflows,
     obsidian_cli: locateObsidianCli(),
     obsidian_exe: locateObsidianExe()
@@ -45476,7 +45766,7 @@ async function opDaily(params, mutate = withLocalFileLock) {
   }
   const appendContent = params.content;
   if (!appendContent) {
-    throw new Error("\u0414\u043B\u044F action='append' \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F content.");
+    throw new Error(tr("action='append' requires content."));
   }
   return await mutate(abs, async () => {
     if (!existsSync4(abs)) {
@@ -45538,7 +45828,7 @@ var CompressedThemes = class {
 // src/server/service.ts
 var compress2 = promisify3(gzip2);
 var themes = new CompressedThemes();
-var htmlText = readFileSync4(new URL("./viewer.html", import.meta.url), "utf8");
+var htmlText = readFileSync4(new URL("./viewer.html", import.meta.url), "utf8").replace('<html lang="en">', '<html lang="' + locale + '">');
 var uiRevision = createHash2("sha256").update(htmlText).digest("hex").slice(0, 20);
 var viewerUri = `ui://obsidian-kit/viewer-${uiRevision}.html`;
 var editorUri = "ui://obsidian-kit/editor-dev.js.gz";
@@ -45559,7 +45849,7 @@ var previewMeta = {
   ui: { resourceUri: viewerUri },
   "com.google.antigravity/ui": {
     entrypoints: [
-      { type: "aux_pane", title: "Obsidian Viewer" },
+      { type: "aux_pane", title: tr("Obsidian Viewer") },
       { type: "global", title: "Obsidian" }
     ]
   },
@@ -45598,7 +45888,7 @@ function toolFailure(error62) {
     content: [
       {
         type: "text",
-        text: timedOut ? "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u043E\u0436\u0438\u0434\u0430\u043D\u0438\u044F \u043E\u0442\u0432\u0435\u0442\u0430 Obsidian." : errorMessage(error62)
+        text: timedOut ? tr("Obsidian did not respond in time.") : errorMessage(error62)
       }
     ],
     isError: true,
@@ -45758,15 +46048,15 @@ function serveConnection(stream, relayCwd) {
             resources: Object.values(listVaults(true)).map((v) => ({
               uri: vaultResourceUri(v.alias),
               name: `${v.alias} (${v.name})`,
-              title: `\u0425\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 ${v.alias} (${v.name})`,
-              description: `\u0421\u0432\u043E\u0434\u043A\u0430 \u0438\u043D\u0434\u0435\u043A\u0441\u0430, \u0442\u0435\u0433\u0438 \u0438 \u043D\u0435\u0434\u0430\u0432\u043D\u0438\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 ${v.description || v.name}`,
+              title: tr("Vault {0} ({1})", v.alias, v.name),
+              description: tr("Index summary, tags and recent notes in {0}", v.description || v.name),
               mimeType: "application/json"
             }))
           }),
           complete: { vault: completeVaultAlias }
         }),
         {
-          title: "Obsidian Vault Summary",
+          title: tr("Obsidian Vault Summary"),
           description: "JSON summary of vault index stats, companion status, recent notes, and top tags.",
           mimeType: "application/json",
           icons: [OBSIDIAN_KIT_ICON]
@@ -45810,15 +46100,15 @@ function serveConnection(stream, relayCwd) {
             resources: Object.values(listVaults(true)).map((v) => ({
               uri: vaultResourceUri(v.alias, "active"),
               name: `${v.alias}: active note`,
-              title: `[${v.alias}] \u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430`,
-              description: `\u0422\u0435\u043A\u0443\u0449\u0430\u044F \u043E\u0442\u043A\u0440\u044B\u0442\u0430\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \u0432 Obsidian Desktop \u0434\u043B\u044F ${v.alias}`,
+              title: tr("[{0}] Active note", v.alias),
+              description: tr("Current Obsidian Desktop tab for {0}", v.alias),
               mimeType: "text/markdown"
             }))
           }),
           complete: { vault: completeVaultAlias }
         }),
         {
-          title: "Active Obsidian Note",
+          title: tr("Active Obsidian Note"),
           description: "Markdown content of the currently active note in Obsidian Desktop.",
           mimeType: "text/markdown",
           icons: [OBSIDIAN_KIT_ICON]
@@ -45832,16 +46122,14 @@ function serveConnection(stream, relayCwd) {
                 {
                   uri: uri.href,
                   mimeType: "text/markdown",
-                  text: `> \u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0435 \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0430 (Obsidian \u0437\u0430\u043A\u0440\u044B\u0442 \u0438\u043B\u0438 \u0430\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u0434\u043B\u044F \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 ${v.alias}).
-`
+                  text: tr("> No active note. Obsidian is closed or there is no active tab for {0}.\n", v.alias)
                 }
               ]
             };
           }
           const rel = normalizeRelPath(companion.activeFile);
           const abs = vaultFile(v.path, rel);
-          const text = existsSync5(abs) ? await readTextExact(abs) : `> \u0410\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0444\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u043D\u0430 \u0434\u0438\u0441\u043A\u0435: ${rel}
-`;
+          const text = existsSync5(abs) ? await readTextExact(abs) : tr("> Active file not found on disk: {0}\n", rel);
           return {
             contents: [{ uri: uri.href, mimeType: "text/markdown", text }]
           };
@@ -45854,15 +46142,15 @@ function serveConnection(stream, relayCwd) {
             resources: Object.values(listVaults(true)).map((v) => ({
               uri: vaultResourceUri(v.alias, "daily"),
               name: `${v.alias}: daily note`,
-              title: `[${v.alias}] \u0415\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430`,
-              description: `\u0421\u0435\u0433\u043E\u0434\u043D\u044F\u0448\u043D\u044F\u044F daily note \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 ${v.alias}`,
+              title: tr("[{0}] Daily note", v.alias),
+              description: tr("Today\u2019s daily note in {0}", v.alias),
               mimeType: "text/markdown"
             }))
           }),
           complete: { vault: completeVaultAlias }
         }),
         {
-          title: "Today's Daily Note",
+          title: tr("Today's Daily Note"),
           description: "Markdown content of today's daily note resolved via daily/periodic-notes config.",
           mimeType: "text/markdown",
           icons: [OBSIDIAN_KIT_ICON]
@@ -45871,8 +46159,7 @@ function serveConnection(stream, relayCwd) {
           const v = resolveVault(decodeTemplateVar(variables.vault));
           const rel = resolveDailyNoteRel(v, formatDateYmd());
           const abs = vaultFile(v.path, rel);
-          const text = existsSync5(abs) ? await readTextExact(abs) : `> \u0415\u0436\u0435\u0434\u043D\u0435\u0432\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u0435\u0449\u0451 \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u043D\u0430: ${rel}
-`;
+          const text = existsSync5(abs) ? await readTextExact(abs) : tr("> Today\u2019s daily note has not been created yet: {0}\n", rel);
           return {
             contents: [{ uri: uri.href, mimeType: "text/markdown", text }]
           };
@@ -45911,7 +46198,7 @@ function serveConnection(stream, relayCwd) {
           }
         }),
         {
-          title: "Obsidian Note",
+          title: tr("Obsidian Note"),
           description: "Read any Markdown note from a configured Obsidian vault by alias and path.",
           mimeType: "text/markdown",
           icons: [OBSIDIAN_KIT_ICON]
@@ -45921,7 +46208,7 @@ function serveConnection(stream, relayCwd) {
           const rel = normalizeRelPath(decodeTemplateVar(variables.path));
           const abs = vaultFile(v.path, rel);
           if (!existsSync5(abs)) {
-            throw new Error(`\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${rel}`);
+            throw new Error(tr("File not found: {0}", rel));
           }
           const text = await readTextExact(abs);
           return {
@@ -45932,7 +46219,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_read",
         {
-          title: "Read note",
+          title: tr("Read note"),
           description: "Read a vault note as markdown, outline, frontmatter JSON, or a specific heading/block/frontmatter section.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional().describe("Registered vault alias, name or path"),
@@ -45958,7 +46245,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_write",
         {
-          title: "Write note",
+          title: tr("Write note"),
           description: "Create, overwrite, or append a note in a vault while preserving line endings and updating the local index.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -45983,7 +46270,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_patch",
         {
-          title: "Patch note",
+          title: tr("Patch note"),
           description: "Patch heading/block/frontmatter/text with content, or use target_type=heading to insert_section (title, position), move_section (destination, position), or swap_sections (other sibling). Section operations include descendants.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46015,7 +46302,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_props",
         {
-          title: "Read or edit frontmatter",
+          title: tr("Read or edit frontmatter"),
           description: "Inspect, set, or remove YAML frontmatter properties safely via YAML AST.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46040,7 +46327,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_move",
         {
-          title: "Move or rename note",
+          title: tr("Move or rename note"),
           description: "Move or rename a note. Uses running Obsidian app.fileManager.renameFile to update wikilinks when open; otherwise moves safely on disk.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46063,11 +46350,11 @@ function serveConnection(stream, relayCwd) {
               const dstAbs = vaultFile(v.path, dstRel);
               if (!samePath(srcAbs, dstAbs) && existsSync5(dstAbs)) {
                 const elicited = await elicitConfirm(
-                  `\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 ${v.alias}:${dstRel}?`,
-                  "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u044C"
+                  tr("Overwrite existing note {0}:{1}?", v.alias, dstRel),
+                  tr("Confirm overwrite")
                 );
                 if (elicited === false) {
-                  return toolFailure(new Error("\u041F\u0435\u0440\u0435\u043C\u0435\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C."));
+                  return toolFailure(new Error(tr("Move canceled by user.")));
                 }
                 if (elicited === true) {
                   allowOverwrite = true;
@@ -46085,7 +46372,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_delete",
         {
-          title: "Delete note",
+          title: tr("Delete note"),
           description: "Delete a note from disk (requires confirmation) and remove it from the local index.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46102,7 +46389,7 @@ function serveConnection(stream, relayCwd) {
             const rel = normalizeRelPath(stripAtPrefix(args.path));
             const abs = vaultFile(v.path, rel);
             if (!existsSync5(abs)) {
-              throw new Error(`\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${rel}`);
+              throw new Error(tr("File not found: {0}", rel));
             }
             let confirmed = Boolean(args.confirm);
             const graph = await queryGraph(v, {
@@ -46113,11 +46400,11 @@ function serveConnection(stream, relayCwd) {
             const incoming = graph.total ?? 0;
             const sources = (graph.backlinks ?? []).map((b) => b.source).join(", ");
             const elicited = await elicitConfirm(
-              `\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 ${v.alias}:${rel}? \u0412\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0441\u0441\u044B\u043B\u043E\u043A (backlinks): ${incoming}${sources ? ` (${sources})` : ""}.`,
-              "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435"
+              tr("Delete note {0}:{1}? Backlinks: {2}{3}.", v.alias, rel, incoming, sources ? ` (${sources})` : ""),
+              tr("Confirm deletion")
             );
             if (elicited === false) {
-              return toolFailure(new Error("\u0423\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u043E\u0442\u043C\u0435\u043D\u0435\u043D\u043E \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C."));
+              return toolFailure(new Error(tr("Deletion canceled by user.")));
             }
             if (elicited === true) {
               confirmed = true;
@@ -46133,7 +46420,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "vault_search",
         {
-          title: "Search vault index",
+          title: tr("Search vault index"),
           description: "Search notes via incremental SQLite FTS5 BM25, tags, YAML type, path prefix, mtime, or JsonLogic filters.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46164,7 +46451,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "vault_graph",
         {
-          title: "Query wikilink graph",
+          title: tr("Query wikilink graph"),
           description: "Query local wikilink graph: backlinks, outgoing links, unresolved links, orphan notes, deadend notes, or tag counts.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46195,7 +46482,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "vault_ls",
         {
-          title: "List vault directory",
+          title: tr("List vault directory"),
           description: "List subdirectories and files in a vault folder cleanly without noise directories.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46220,7 +46507,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "vault_set_profile",
         {
-          title: "Update vault search profile",
+          title: tr("Update vault search profile"),
           description: "Save a vault's role (description) or intended use (task) for search routing. Omitted fields are preserved.",
           inputSchema: external_exports.object({
             vault: external_exports.string().trim().min(1),
@@ -46240,7 +46527,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "vault_status",
         {
-          title: "Vault and companion status",
+          title: tr("Vault and companion status"),
           description: "Inspect configured Obsidian vaults, SQLite/FTS5 index stats, running companion availability, and CLI paths.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46262,7 +46549,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "daily",
         {
-          title: "Daily note helper",
+          title: tr("Daily note helper"),
           description: "Resolve, read, or append to today's (or specific YYYY-MM-DD) daily note using the vault's daily/periodic-notes config.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46287,7 +46574,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "note_preview",
         {
-          title: "Obsidian Viewer",
+          title: tr("Obsidian Viewer"),
           description: "Open a new embedded reader when the user asks to see a note. An open reader refreshes automatically after edits. Do not call this tool to refresh it. Use mode=workspace for browsing or editing.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46314,7 +46601,7 @@ function serveConnection(stream, relayCwd) {
               if (!within(chosenVault.path, abs)) {
                 throw new PreviewError(
                   "OUTSIDE_VAULT",
-                  "\u0424\u0430\u0439\u043B \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0441\u044F \u0432\u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0445 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449 Obsidian."
+                  tr("This file is outside the configured Obsidian vaults.")
                 );
               }
               rel = obsidianPath(chosenVault.path, abs);
@@ -46386,7 +46673,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "ui_vaults",
         {
-          title: "UI list vaults",
+          title: tr("UI list vaults"),
           description: "List configured vaults and active note for viewer navigation.",
           inputSchema: external_exports.object({}),
           annotations: { readOnlyHint: true, openWorldHint: false },
@@ -46413,7 +46700,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "ui_search",
         {
-          title: "UI quick search",
+          title: tr("UI quick search"),
           description: "Search notes or return recent notes for interactive viewer picker.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46446,7 +46733,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "ui_render",
         {
-          title: "UI render note",
+          title: tr("UI render note"),
           description: "Render note natively via Obsidian companion or offline fallback.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46466,7 +46753,7 @@ function serveConnection(stream, relayCwd) {
             const rel = normalizeRelPath(stripAtPrefix(rawPath));
             const abs = vaultFile(v.path, rel);
             if (!existsSync5(abs)) {
-              throw new PreviewError("NOT_FOUND", `\u0424\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${rel}`);
+              throw new PreviewError("NOT_FOUND", tr("File not found: {0}", rel));
             }
             const fileStat = await stat3(abs, { bigint: true });
             const fileVersion = `${fileStat.mtimeNs}:${fileStat.ctimeNs}:${fileStat.size}`;
@@ -46547,7 +46834,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "ui_read_source",
         {
-          title: "UI read raw source",
+          title: tr("UI read raw source"),
           description: "Read raw Markdown source with revision/mtime for interactive editor.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46581,7 +46868,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "ui_save_source",
         {
-          title: "UI save edited source",
+          title: tr("UI save edited source"),
           description: "Persist edited Markdown with optimistic revision check and update index.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46602,14 +46889,14 @@ function serveConnection(stream, relayCwd) {
                 if (!existsSync5(abs)) {
                   throw new PreviewError(
                     "CONFLICT",
-                    "\u0424\u0430\u0439\u043B \u0431\u044B\u043B \u0443\u0434\u0430\u043B\u0451\u043D \u0438\u043B\u0438 \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0451\u043D \u043D\u0430 \u0434\u0438\u0441\u043A\u0435."
+                    tr("The file was deleted or moved on disk.")
                   );
                 }
                 const current = await readTextExact(abs);
                 if (digest(current) !== expectedRevision) {
                   throw new PreviewError(
                     "CONFLICT",
-                    "\u0424\u0430\u0439\u043B \u0431\u044B\u043B \u0438\u0437\u043C\u0435\u043D\u0451\u043D \u043D\u0430 \u0434\u0438\u0441\u043A\u0435. \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043F\u0435\u0440\u0435\u0434 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u043C."
+                    tr("The file changed on disk. Refresh before saving.")
                   );
                 }
               }
@@ -46633,7 +46920,7 @@ function serveConnection(stream, relayCwd) {
       server.registerTool(
         "ui_open_in_obsidian",
         {
-          title: "UI open note in Obsidian",
+          title: tr("UI open note in Obsidian"),
           description: "Open the current note or a link target inside Obsidian Desktop.",
           inputSchema: external_exports.object({
             vault: external_exports.string().optional(),
@@ -46650,10 +46937,10 @@ function serveConnection(stream, relayCwd) {
             if (renderId && linkId !== void 0) {
               const saved = snapshots.get(renderId);
               if (!saved) {
-                throw new Error("\u041A\u044D\u0448 \u0441\u0441\u044B\u043B\u043E\u043A \u0443\u0441\u0442\u0430\u0440\u0435\u043B; \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u043F\u0440\u0435\u0434\u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440.");
+                throw new Error(tr("The link cache is out of date. Refresh the preview."));
               }
               const link = saved.links[linkId];
-              if (!link) throw new Error("\u0421\u0441\u044B\u043B\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430.");
+              if (!link) throw new Error(tr("Link not found."));
               if (link.external) {
                 return uiResult({ externalUrl: link.target });
               }
@@ -46672,7 +46959,7 @@ function serveConnection(stream, relayCwd) {
                 obsidianUri: `obsidian://open?vault=${encodeURIComponent(targetVault.name)}&file=${encodeURIComponent(rel2)}`
               });
             }
-            if (!rawPath) throw new Error("\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F path \u0438\u043B\u0438 renderId+linkId.");
+            if (!rawPath) throw new Error(tr("Provide path or both renderId and linkId."));
             const v = resolveVault(vault, await resolveSessionCwd(vault));
             const rel = normalizeRelPath(stripAtPrefix(rawPath));
             const abs = vaultFile(v.path, rel);

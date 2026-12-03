@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n";
 import {
   App,
   Component,
@@ -114,7 +115,7 @@ export class NativeRenderer {
     if (!file)
       throw new PreviewError(
         "FILE_CONTEXT",
-        "Obsidian не смог открыть этот файл. Требуется версия >= 1.14.4.",
+        tr("Obsidian could not open this file. Version 1.14.4 or later is required."),
       );
     return file;
   }
@@ -128,14 +129,14 @@ export class NativeRenderer {
   ): Promise<PreviewSnapshot> {
     const started = performance.now();
     if (this.disposed || signal?.aborted)
-      throw new PreviewError("CLOSED", "Соединение предпросмотра Obsidian закрыто.");
+      throw new PreviewError("CLOSED", tr("Obsidian preview connection closed."));
     const absolute = await markdownPath(input);
     const file = this.file(absolute);
     const source = await readFile(absolute, "utf8");
     const revision = digest(source);
     const sourceDone = performance.now();
     if (this.disposed || signal?.aborted)
-      throw new PreviewError("CLOSED", "Соединение предпросмотра Obsidian закрыто.");
+      throw new PreviewError("CLOSED", tr("Obsidian preview connection closed."));
     const epoch = this.contentEpoch;
     const context = this.contextKey();
     // Text can reuse snapshots across widths. Native layout is known only after
@@ -152,7 +153,7 @@ export class NativeRenderer {
       const styles = await this.styles(document.createElement("div"));
       const styleDone = performance.now();
       if (this.disposed || signal?.aborted)
-        throw new PreviewError("CLOSED", "Соединение предпросмотра Obsidian закрыто.");
+        throw new PreviewError("CLOSED", tr("Obsidian preview connection closed."));
       if (
         styles.revision === cached.styleRevision &&
         epoch === this.contentEpoch
@@ -161,11 +162,11 @@ export class NativeRenderer {
         const currentRevision = digest(await readFile(absolute, "utf8"));
         const validationDone = performance.now();
         if (this.disposed || signal?.aborted)
-          throw new PreviewError("CLOSED", "Соединение предпросмотра Obsidian закрыто.");
+          throw new PreviewError("CLOSED", tr("Obsidian preview connection closed."));
         if (currentRevision !== revision || epoch !== this.contentEpoch)
           throw new PreviewError(
             "CHANGED",
-            "Файл изменился во время загрузки; перезагрузка.",
+            tr("The file changed while loading. Reloading…"),
           );
         return {
           ...cached,
@@ -236,7 +237,7 @@ export class NativeRenderer {
         if (typeof name === "string" && name && !/\s/.test(name))
           view.classList.add(name);
     } catch {
-      warnings.push("Неверный формат свойств (frontmatter); CSS-классы не применены.");
+      warnings.push(tr("Invalid frontmatter. CSS classes were not applied."));
     }
     const content = view.createDiv({
       cls: "markdown-preview-sizer markdown-preview-section",
@@ -302,7 +303,7 @@ export class NativeRenderer {
               reject(
                 new PreviewError(
                   "TIMEOUT",
-                  "Превышено время рендера Obsidian; обновите или откройте в приложении.",
+                  tr("Obsidian rendering timed out. Refresh or open the note in Obsidian."),
                 ),
               ),
             12000,
@@ -310,7 +311,7 @@ export class NativeRenderer {
           component.register(() => clearNodeTimeout(timer));
           abort.signal.addEventListener(
             "abort",
-            () => reject(new PreviewError("CLOSED", "Предпросмотр закрыт.")),
+            () => reject(new PreviewError("CLOSED", tr("Preview closed."))),
             { once: true },
           );
         }),
@@ -320,12 +321,12 @@ export class NativeRenderer {
       const settledAt = performance.now();
       if (!settled)
         warnings.push(
-          "Часть блоков плагинов ещё обновляется; обновите предпросмотр или откройте в Obsidian.",
+          tr("Some plugin blocks are still updating. Refresh the preview or open the note in Obsidian."),
         );
       const missingBlocks = content.querySelectorAll(
         ".block-language-dataview:empty, .block-language-tasks:empty",
       );
-      if (missingBlocks.length) warnings.push("Некоторые блоки плагинов ещё не отрендерились.");
+      if (missingBlocks.length) warnings.push(tr("Some plugin blocks have not rendered yet."));
 
       const clone = content.cloneNode(true) as HTMLElement;
       normalizeEmbedMarkup(content, clone);
@@ -362,7 +363,7 @@ export class NativeRenderer {
                 ? this.app.vault.getFileByPath(href.split("#")[0])
                 : null);
           if (!match) {
-            link.dataset.previewUnavailable = `Файл «${link.textContent || href}» не найден; проверьте путь или откройте исходную заметку в Obsidian.`;
+            link.dataset.previewUnavailable = tr("File “{0}” not found. Check the path or open the source note in Obsidian.", link.textContent || href);
             link.setAttribute("href", "#");
             link.classList.add("is-unresolved");
             link.title = link.dataset.previewUnavailable;
@@ -373,7 +374,7 @@ export class NativeRenderer {
             : path.join(this.vaultRoot, match.path);
           if (path.extname(target).toLowerCase() !== ".md") {
             link.dataset.previewUnavailable =
-              "Вложение доступно только в Obsidian; сначала откройте исходную заметку.";
+              tr("This attachment is only available in Obsidian. Open the source note first.");
             link.setAttribute("href", "#");
             link.title = link.dataset.previewUnavailable;
             continue;
@@ -393,7 +394,7 @@ export class NativeRenderer {
         link.setAttribute("href", "#");
         link.title = external
           ? href
-          : `Открыть в Obsidian: ${link.textContent || href}`;
+          : tr("Open in Obsidian: {0}", link.textContent || href);
         link.removeAttribute("target");
       }
       for (const input of clone.querySelectorAll<HTMLInputElement>(
@@ -401,7 +402,7 @@ export class NativeRenderer {
       )) {
         input.disabled = true;
         input.dataset.previewReadonly = "true";
-        input.title = "Предпросмотр только для чтения; редактируйте в режиме «Правка» или в Obsidian.";
+        input.title = tr("Read-only preview. Use Edit or open the note in Obsidian to make changes.");
         if (input.type === "checkbox")
           input.toggleAttribute("checked", input.checked);
       }
@@ -411,7 +412,7 @@ export class NativeRenderer {
         button.removeAttribute("contenteditable");
         button.dataset.previewReadonly = "true";
         button.setAttribute("aria-disabled", "true");
-        button.title = "Этот элемент управления работает только в Obsidian.";
+        button.title = tr("This control only works in Obsidian.");
       }
       for (const draggable of clone.querySelectorAll("[draggable]"))
         draggable.removeAttribute("draggable");
@@ -422,7 +423,7 @@ export class NativeRenderer {
       if (digest(await readFile(absolute, "utf8")) !== revision) {
         throw new PreviewError(
           "CHANGED",
-          "Файл изменился во время рендера; перезагрузка.",
+          tr("The file changed while rendering. Reloading…"),
         );
       }
       const snapshot: PreviewSnapshot = {
@@ -655,12 +656,12 @@ async function settle(
   const quiet = asynchronous ? 150 : 50;
   try {
     while (performance.now() - start < 4500) {
-      if (signal.aborted) throw new PreviewError("CLOSED", "Предпросмотр закрыт.");
+      if (signal.aborted) throw new PreviewError("CLOSED", tr("Preview closed."));
       // Browser timers are throttled when Obsidian is behind ChatGPT. Node timers keep this bounded wait accurate.
       try {
         await delay(50, undefined, { signal });
       } catch {
-        if (signal.aborted) throw new PreviewError("CLOSED", "Предпросмотр закрыт.");
+        if (signal.aborted) throw new PreviewError("CLOSED", tr("Preview closed."));
       }
       const pending = element.querySelector(
         '.block-language-dataview:empty,.block-language-dataviewjs:empty,.block-language-tasks:empty,.is-loading,[aria-busy="true"]',

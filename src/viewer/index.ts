@@ -1,3 +1,4 @@
+import { localizeShell, tr } from "./i18n";
 import { renderVaultOptions } from "./vault-picker";
 import {
   App,
@@ -24,6 +25,7 @@ const app = new App(
   { autoResize: false },
 );
 
+localizeShell(document);
 const vaultSelect = document.querySelector<HTMLSelectElement>("#vault-select")!;
 const searchInput = document.querySelector<HTMLInputElement>("#search-input")!;
 const searchResults = document.querySelector<HTMLElement>("#search-results")!;
@@ -135,10 +137,10 @@ function setStatus(text: string, kind: "status" | "warn" | "error" = "status") {
 
 function setModeBadge(online: boolean) {
   modeBadge.dataset.mode = online ? "native" : "offline";
-  modeLabel.textContent = online ? "Obsidian Live" : "Offline";
+  modeLabel.textContent = online ? "Obsidian Live" : tr("Offline");
   modeBadge.title = online
-    ? "Режим рендера: Obsidian Live (компаньон подключён)"
-    : "Режим рендера: Offline (локальный Markdown)";
+    ? tr("Rendering: Obsidian Live (companion connected)")
+    : tr("Rendering: Offline (local Markdown)");
 }
 
 function syncActionStates() {
@@ -213,7 +215,7 @@ async function loadEditorModule(): Promise<typeof import("./editor")> {
       const res = await app.readServerResource({ uri: OBSIDIAN_KIT_EDITOR_RESOURCE });
       const content = res.contents.find((c) => c.uri === OBSIDIAN_KIT_EDITOR_RESOURCE);
       if (!content || !("blob" in content)) {
-        throw new Error("Не удалось загрузить модуль редактора.");
+        throw new Error(tr("Could not load the editor module."));
       }
       const bytes = decodeBase64(content.blob);
       const stream = new Blob([bytes as BlobPart])
@@ -225,7 +227,7 @@ async function loadEditorModule(): Promise<typeof import("./editor")> {
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
       if (OBSIDIAN_KIT_EDITOR_HASH !== "dev" && hash !== OBSIDIAN_KIT_EDITOR_HASH) {
-        throw new Error("Контрольная сумма модуля редактора не совпадает.");
+        throw new Error(tr("Editor module checksum mismatch."));
       }
       const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
       try {
@@ -474,7 +476,7 @@ async function handleRenderedLinkClick(linkId: string) {
       arguments: { renderId: currentRenderId, linkId },
     });
     if (res.isError) {
-      setStatus(getToolErrorText(res, "Не удалось открыть ссылку."), "error");
+      setStatus(getToolErrorText(res, tr("Could not open the link.")), "error");
       return;
     }
     const meta = readToolPayload<{
@@ -505,7 +507,7 @@ async function openNoteByQuery(target: string) {
       arguments: { vault: currentVault || undefined, text: target, limit: 5 },
     });
     if (res.isError) {
-      setStatus(getToolErrorText(res, "Ошибка поиска заметки."), "error");
+      setStatus(getToolErrorText(res, tr("Could not search for the note.")), "error");
       return;
     }
     const meta = readToolPayload<{ items?: NoteItem[] }>(res);
@@ -518,7 +520,7 @@ async function openNoteByQuery(target: string) {
     if (hit) {
       await loadNote(currentVault, hit.path);
     } else {
-      setStatus(`Заметка «${target}» не найдена в индексе.`, "warn");
+      setStatus(tr("Note “{0}” not found in the index.", target), "warn");
     }
   } catch (err) {
     setStatus(err instanceof Error ? err.message : String(err), "error");
@@ -552,7 +554,7 @@ async function renderPreview(fresh = false, gen = loadGen, checkVersion = false)
     });
     if (gen !== loadGen) return;
     if (res.isError) {
-      setStatus(getToolErrorText(res, "Ошибка рендера."), "error");
+      setStatus(getToolErrorText(res, tr("Could not render the note.")), "error");
       return;
     }
 
@@ -594,14 +596,14 @@ async function renderPreview(fresh = false, gen = loadGen, checkVersion = false)
         frameOk = writeNativeFrame(snap, currentStyleCss, true);
       }
       if (!frameOk) {
-        renderFallbackHtml("<p>Предпросмотр в <code>iframe</code> заблокирован окружением; переключитесь на «Правка» или «Исходник».</p>");
-        setStatus("Вложенный iframe недоступен в текущей политике CSP.", "warn");
+        renderFallbackHtml(tr("<p>The host blocked the preview <code>iframe</code>. Switch to Edit or Source.</p>"));
+        setStatus(tr("The current content security policy blocks nested iframes."), "warn");
       } else {
         if (checkVersion && snap.html) frame.contentWindow?.scrollTo(0, scrollY);
         currentFileVersion = meta.fileVersion || "";
         setStatus(snap.warnings?.join(" · ") || "", snap.warnings?.length ? "warn" : "status");
       }
-      noteMetaEl.textContent = `${snap.theme} · ${snap.durationMs}мс`;
+      noteMetaEl.textContent = tr("{0} · {1} ms", snap.theme, snap.durationMs);
       return;
     }
 
@@ -616,7 +618,7 @@ async function renderPreview(fresh = false, gen = loadGen, checkVersion = false)
     if (checkVersion) frame.contentWindow?.scrollTo(0, scrollY);
     currentFileVersion = meta.fileVersion || "";
     setStatus(offline.warnings.join(" · "), offline.warnings.length ? "warn" : "status");
-    noteMetaEl.textContent = "Локальный рендер (Obsidian закрыт)";
+    noteMetaEl.textContent = tr("Local rendering (Obsidian closed)");
   } catch (err) {
     if (gen !== loadGen) return;
     setStatus(err instanceof Error ? err.message : String(err), "error");
@@ -632,7 +634,7 @@ async function loadSourceAndMountEditor(mountEditor: boolean, gen = loadGen) {
   });
   if (gen !== loadGen) return;
   if (res.isError) {
-    setStatus(getToolErrorText(res, "Ошибка чтения исходника."), "error");
+    setStatus(getToolErrorText(res, tr("Could not read the source.")), "error");
     return;
   }
   const meta = readToolPayload<{
@@ -647,30 +649,30 @@ async function loadSourceAndMountEditor(mountEditor: boolean, gen = loadGen) {
   currentSourceText = meta.text;
   currentSourceRevision = meta.revision;
   dirty = false;
-  saveStateEl.textContent = "Сохранено";
+  saveStateEl.textContent = tr("Saved");
   sourcePre.textContent = meta.text;
 
   if (mountEditor) {
     const editorCallbacks = {
       onChange: () => {
         dirty = true;
-        saveStateEl.textContent = "Есть несохранённые изменения…";
+        saveStateEl.textContent = tr("Unsaved changes…");
         clearTimeout(autosaveTimer);
         autosaveTimer = setTimeout(() => void saveCurrentEdit(), 1200);
       },
       onSaveShortcut: () => void saveCurrentEdit(),
     };
     if (!editorHandle) {
-      saveStateEl.textContent = "Загрузка редактора CodeMirror 6…";
+      saveStateEl.textContent = tr("Loading CodeMirror 6…");
       try {
         const mod = await loadEditorModule();
         if (gen !== loadGen) return;
         editorHandle = mod.createMarkdownEditor(editorHost, currentSourceText, editorCallbacks);
-        saveStateEl.textContent = "Сохранено";
+        saveStateEl.textContent = tr("Saved");
       } catch {
         if (gen !== loadGen) return;
         editorHandle = createFallbackTextareaEditor(editorHost, currentSourceText, editorCallbacks);
-        saveStateEl.textContent = "Базовый редактор (CSP)";
+        saveStateEl.textContent = tr("Basic editor (CSP)");
       }
     } else {
       editorHandle.setText(meta.text);
@@ -693,7 +695,7 @@ async function saveCurrentEdit(): Promise<boolean> {
       const targetPath = currentPath;
       const nextText = editorHandle.getText();
       if (!dirty && nextText === currentSourceText) break;
-      saveStateEl.textContent = "Сохранение…";
+      saveStateEl.textContent = tr("Saving…");
       try {
         const res = await app.callServerTool({
           name: "ui_save_source",
@@ -705,8 +707,8 @@ async function saveCurrentEdit(): Promise<boolean> {
           },
         });
         if (res.isError) {
-          saveStateEl.textContent = "Ошибка сохранения";
-          setStatus(getToolErrorText(res, "Ошибка сохранения."), "error");
+          saveStateEl.textContent = tr("Save failed");
+          setStatus(getToolErrorText(res, tr("Could not save the note.")), "error");
           ok = false;
           break;
         }
@@ -721,14 +723,14 @@ async function saveCurrentEdit(): Promise<boolean> {
           editorHandle?.getText() === nextText
         ) {
           dirty = false;
-          saveStateEl.textContent = "Сохранено";
+          saveStateEl.textContent = tr("Saved");
         } else if (currentVault === targetVault && currentPath === targetPath) {
           dirty = true;
           saveQueued = true;
         }
         setStatus("");
       } catch (err) {
-        saveStateEl.textContent = "Ошибка сохранения";
+        saveStateEl.textContent = tr("Save failed");
         setStatus(err instanceof Error ? err.message : String(err), "error");
         ok = false;
         break;
@@ -790,7 +792,7 @@ async function populateVaults(initialVault?: string, initialPath?: string, gener
     const res = await app.callServerTool({ name: "ui_vaults", arguments: {} });
     if (generation !== resultGeneration) return;
     if (res.isError) {
-      setStatus(getToolErrorText(res, "Не удалось получить список хранилищ."), "error");
+      setStatus(getToolErrorText(res, tr("Could not list vaults.")), "error");
       return;
     }
     const meta = readToolPayload<{
@@ -817,7 +819,7 @@ async function populateVaults(initialVault?: string, initialPath?: string, gener
     currentVault = renderVaultOptions(vaultSelect, []);
     syncActionStates();
     setStatus(
-      `Ошибка инициализации хранилищ: ${err instanceof Error ? err.message : String(err)}`,
+      tr("Could not initialize vaults: {0}", err instanceof Error ? err.message : String(err)),
       "error",
     );
   }
@@ -855,7 +857,7 @@ async function runQuickSearch(query: string) {
       if (query.trim()) {
         const empty = document.createElement("div");
         empty.className = "search-empty";
-        empty.textContent = "Ничего не найдено";
+        empty.textContent = tr("No results");
         searchResults.append(empty);
         searchResults.hidden = false;
       } else {
@@ -1056,7 +1058,7 @@ openBtn.addEventListener("click", async () => {
       arguments: { vault: currentVault || undefined, path: currentPath },
     });
     if (res.isError) {
-      setStatus(getToolErrorText(res, "Не удалось открыть заметку в Obsidian."), "error");
+      setStatus(getToolErrorText(res, tr("Could not open the note in Obsidian.")), "error");
       return;
     }
     const meta = readToolPayload<{ opened?: boolean; obsidianUri?: string }>(res);
@@ -1091,10 +1093,10 @@ sendContextBtn.addEventListener("click", async () => {
           },
         ],
       });
-      setStatus("Выделение добавлено в контекст модели.");
+      setStatus(tr("Selection added to model context."));
     } else if (caps?.message) {
       await app.sendMessage(buildOpenAIContextDraft(fileCtx, activeSelection));
-      setStatus("Выделение добавлено в черновик чата.");
+      setStatus(tr("Selection added to chat draft."));
     }
   } catch (err) {
     setStatus(err instanceof Error ? err.message : String(err), "error");
@@ -1184,7 +1186,7 @@ async function init() {
     if (!resultGeneration) await populateVaults();
   } catch (err) {
     setStatus(
-      `Не удалось подключиться к хосту: ${err instanceof Error ? err.message : String(err)}`,
+      tr("Could not connect to the host: {0}", err instanceof Error ? err.message : String(err)),
       "error",
     );
   }
