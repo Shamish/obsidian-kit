@@ -43158,7 +43158,7 @@ import path3 from "node:path";
 import { appendFile, mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 
 // src/core/protocol.ts
-var VERSION = "0.3.0";
+var VERSION = "0.3.1";
 var MAX_MARKDOWN_BYTES = 2 * 1024 * 1024;
 var MAX_ASSET_BYTES = 8 * 1024 * 1024;
 var MAX_RESPONSE_BYTES = 24 * 1024 * 1024;

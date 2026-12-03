@@ -1,5 +1,5 @@
 export const PLUGIN_ID = "obsidian-kit-companion";
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 export const MAX_MARKDOWN_BYTES = 2 * 1024 * 1024;
 export const MAX_ASSET_BYTES = 8 * 1024 * 1024;
 export const MAX_RESPONSE_BYTES = 24 * 1024 * 1024;

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "obsidian-kit",
   "displayName": "Obsidian Kit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Local-First Obsidian MCP server, incremental SQLite/FTS5/graph index, companion bridge, and interactive dual-host viewer/editor for Antigravity, ChatGPT/Codex, and Pi CLI.",
   "logo": "assets/logo.svg",
   "author": {
